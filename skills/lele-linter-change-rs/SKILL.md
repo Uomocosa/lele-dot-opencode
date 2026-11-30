@@ -14,7 +14,7 @@ work, run the fleet check and hand out gate permits.
   `claude-code-self-orchestrator`, else `opencode-orchestrator`. Load that skill and follow
   it for HOW to brief, launch, resume (`SendMessage` / opencode resume) and verify workers.
   This skill only says WHAT the steps are. Both setups support resuming a worker later, and
-  permits depend on that. Model tier (orchestrator-core §0): the linter change follows a
+  permits depend on that. Model tier (orchestrator-core §0, model-roster): the linter change follows a
   decided plan, so EFFICIENT_MODEL by default; a linter worker that has to diagnose a false
   positive, and the fleet fix workers, are SMART_MODEL when the fix needs judgement and
   EFFICIENT_MODEL when it is a mechanical rule fix.
