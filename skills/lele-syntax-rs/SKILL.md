@@ -169,8 +169,8 @@ just lint                 # or: lele-lint --config lele.toml <crate>
 - `lele.toml` has two kinds of entry: `[lele.project]` facts several rules read, and
   `[lele.rules.<namespace>.<rule>]` tables (`level`, `reason`, `exempt`) where the namespace
   is `lint`, `bevy`, or a crate-local one such as `verdigris`. Every rule is listed, and
-  `lele-lint --sync-config` keeps the list in sync (`--check` in `just lint`). `LELECORE*`
-  rules are locked: never `off`, only exempted per path with a reason; an exemption may say
+  `lele-lint --sync-config` keeps the list in sync (`--check` in `just lint`). A rule is
+  turned off only with a `reason`, or exempted per path with a reason; an exemption may say
   `replaced_by = "<rule>"`, and one that suppresses nothing is an error. Every run prints a
   "lele.toml relaxes rules" banner; `lele-lint --config-report` prints the full table.
 
