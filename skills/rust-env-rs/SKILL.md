@@ -1,6 +1,6 @@
 ---
 name: rust-env-rs
-description: Use for the preferred non-Nix Rust dev environment — rust-toolchain.toml (toolchain), a justfile (tasks), a prek.toml hook config (git hook gate), and .cargo/config.toml (target-dir/jobs). Covers workspace layout (crates/, root Cargo.toml) and one root lele.toml/clippy.toml per repo. Nix/devenv is legacy (see devenv-rs-legacy).
+description: Use for the preferred non-Nix Rust dev environment — rust-toolchain.toml (toolchain), a justfile (tasks), a prek.toml hook config (git hook gate), and .cargo/config.toml (target-dir/jobs). Covers workspace layout (crates/, root Cargo.toml) a workspace lele.toml plus one lele.toml per crate, and one root clippy.toml per repo. Nix/devenv is legacy (see devenv-rs-legacy).
 ---
 
 # rust-env-rs — Rust Dev Environment (no Nix)
@@ -96,8 +96,9 @@ jobs = 6                        # bound peak RAM on heavy bevy/freenet cold buil
 
 ## 6. One root config per repo
 
-- `lele.toml` at the workspace root; run `lele-lint --config lele.toml <crate>`. Boundary
-  `folders` are **workspace-relative** (the config file's directory is the base).
+- A workspace `lele.toml` at the root plus one `lele.toml` per member crate; run
+  `lele-lint --config lele.toml <crate>` (the crate's own file is resolved through the
+  workspace). Paths in a crate file are **crate-relative**. See lele-syntax-rs §2.
 - `clippy.toml` (the four `allow-*-in-tests = true`) at the root; the linter finds it by walking up.
 
 ## 7. System libraries — README, not a script

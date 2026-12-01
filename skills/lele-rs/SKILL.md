@@ -114,7 +114,7 @@ Rationale: `clippy_config_cargo` forces `pedantic=deny` + `nursery=deny`; per-si
 ## Lele Config Enforcement
 
 `lele_enforce_config` and `lele_hook_resync` are retired (2026-10-10) — there is no floor-task
-checker and no combined hook config. Config is a single `lele.toml` at the workspace root, consumed
+checker and no combined hook config. Config is a workspace `lele.toml` plus one `lele.toml` per crate, consumed
 via `lele-lint --config lele.toml <crate>`; the `justfile` (tasks) + `prek.toml` (gates) are the source of truth for
 tasks and gates. The canonical template is at
 `~/.config/opencode/skills/lele-rs/references/lele-rust-config/`; the freenet overlay is in the
