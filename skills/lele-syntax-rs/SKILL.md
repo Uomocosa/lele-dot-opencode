@@ -169,13 +169,15 @@ just lint                 # or: lele-lint --config lele.toml <crate>
 - Config is Cargo-like: a workspace `lele.toml` (`[workspace]` members/exclude,
   `[workspace.rules.<namespace>.<rule>]` shared settings, `[workspace.honesty]`, other tools'
   tables such as `[verdigris.lint]`) plus one `lele.toml` per member crate (`[package]
-  inherit_all` (default false) and `depends_on`; `[rules.<namespace>.<rule>]` with
+  depends_on`; `[rules.<namespace>.<rule>]` with
   `workspace = true` to inherit, keys to override; crate facts `[[boundary]]`, `[[flat_dir]]`,
   `[[prelude]]` (folder or file), `[[glob_import]]`, `[[entry_points]]`; exemptions). Every path
-  in a crate file is relative to that crate. A crate runs only the rules it lists (unless
-  `inherit_all = true`); opt-in rules such as `companion_colocation`, `docs`, `no_tests`,
-  `dependency_allowlist` take `folders = [...]`. `lele-lint --sync-config` keeps the rule
-  tables and `# CODE · summary` lines in sync (`--check` in `just lint`). A rule is
+  in a crate file is relative to that crate. Every rule (LELECORE included) is opt-in: a crate
+  runs only the rules it lists, no table = off. Some rules `requires` others (`--explain` shows
+  it). Folder-scoped rules such as `companion_colocation`, `docs`, `no_tests` take
+  `folders = [...]`. `lele-lint --check` (in `just lint`, read-only) fails on unknown rules,
+  bad fields, missing `requires`, and stale header or `# CODE · summary` lines, printing the
+  exact text to paste. A listed rule is
   turned off only with a `reason`, or exempted per path with a reason; an exemption may say
   `replaced_by = "<rule>"`, and one that suppresses nothing is an error. Every run prints a
   "lele.toml relaxes rules" banner; `lele-lint --config-report` prints the full table.
