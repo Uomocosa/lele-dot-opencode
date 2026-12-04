@@ -23,14 +23,14 @@ model plus how to use the linter. Do not memorise rules: ask the linter, and rea
 ## 1. Mental model
 
 - **Domain folders.** One folder per feature under `src/` (`src/stock/`). Types, method
-  bodies and systems co-locate there; there is no `structs/`/`__methods__/` split.
+  bodies and systems co-locate there; there is no `structs/`/`mtds/` split.
 - **Atomic files.** One primary item per file, named after it (`config.rs` holds
   `pub struct Config`). A free `pub fn` in `src/` is an error (`no_free_functions`): make it
   a method of its first argument's type or of its return type (a newtype if neither is a
   crate type); `__bevy_systems__/` and `[[lele.project.entry_points]]` are exempt.
 - **Struct + delegate shells.** `<type>.rs` holds the struct, its `impl Default`, and the
-  empty-bodied shells; bodies live in the crate-root `__methods__/<type_snake>/<method>.rs`
-  (`LELECORE014` — mounted in `lib.rs` as `#[path = "../__methods__/mod.rs"] mod methods;`,
+  empty-bodied shells; bodies live in the crate-root `mtds/<type_snake>/<method>.rs`
+  (`LELECORE014` — mounted in `lib.rs` as `#[path = "../mtds/mod.rs"] mod methods;`,
   private and never re-exported — bodies are reached through their type's methods, never
   `methods::…`; a one-liner, or a single simple `match`/`if`/loop, is inlined instead). One
   `#[atomic_delegates]` block per `impl_item_order` group — constructor shells, `pub`
@@ -45,7 +45,7 @@ impl ClickCounter {
     pub fn increment(&mut self) {}
 }
 
-// __methods__/click_counter/increment.rs
+// mtds/click_counter/increment.rs
 pub fn increment(counter: &mut ClickCounter) {
     let next = *counter + 1;
     *counter = next;
@@ -96,7 +96,7 @@ impl UnixTime {
   for foreign types live in the trait's `__traits__/` file. A `__basic__` type is a
   container item and keeps no impls — graduate it to its own `<type>.rs` first.
 - **Trait impl methods are placed like inherent ones** (`LELECORE009`): one-liner, simple block,
-  or `__methods__/<type>/<trait>_<method>.rs` (prefix dropped when the method already starts
+  or `mtds/<type>/<trait>_<method>.rs` (prefix dropped when the method already starts
   with the trait name: `from_celsius.rs`, `visit_item_mod.rs`). A per-method shell names its
   trait: `#[atomic_delegate(Foo, Rule)]`. Exempt: `impl Default`, and methods listed in
   `[[lele.project.inline_trait_methods]]`, which must stay inline (`LELE043`).
@@ -117,11 +117,11 @@ impl UnixTime {
   `#[source]`/`#[from]` field, never its text (`no_stringified_errors`), and never print the
   source in the variant's message (`error_message_omits_source`); a binary prints the chain.
 - **Tests.** Each non-trivial file carries an inline `test_usage` (or `// no test_usage necessary`; see §19 for how to write tests here).
-- **No comments** in `src/`/`__methods__/` except the final `// no test_usage necessary` opt-out.
+- **No comments** in `src/`/`mtds/` except the final `// no test_usage necessary` opt-out.
 - **Helpers are methods.** No private `fn` anywhere (`helpers_are_methods`): a helper is a
   `pub(crate)` method or associated fn of the type it serves — an `#[atomic_delegates]` shell
-  (body in `__methods__/`) or an inline one-liner. In every impl block the `pub` methods come first,
-  then the `pub(crate)` ones (`pub_before_crate`). A `__methods__/<type>/<method>.rs` file holds only
+  (body in `mtds/`) or an inline one-liner. In every impl block the `pub` methods come first,
+  then the `pub(crate)` ones (`pub_before_crate`). A `mtds/<type>/<method>.rs` file holds only
   `use`s, private `const`s, `pub fn <method>` and its tests (`methods_are_delegates`); internal
   types (visitors, hit records) live in `src/` as `pub(crate)`.
 - **Recursion.** A tree walk lives in an inner `fn recursion(...)` inside its public function;
@@ -139,7 +139,7 @@ impl UnixTime {
   `DerefMut` (RATIONALE §14).
 - **Body placement.** A one-liner goes inline under `#[rustfmt::skip]`; a single simple
   `match`/`if`/loop or a 2–3 statement body goes inline in a plain `impl` block; anything else
-  goes to `__methods__/`. Never pad a body or change a signature to keep a file. Only the
+  goes to `mtds/`. Never pad a body or change a signature to keep a file. Only the
   user may add `[[lele.rules.lint.atomic_delegates.exempt]]` (RATIONALE §15).
 - **Abstraction level.** A `struct`/`enum` name is a noun (the object), a `fn` name is a verb
   (the action), a `bool` is a question; only a *domain concept* name is short (1–2 words);
@@ -162,7 +162,7 @@ just lint                 # or: lele-lint --config lele.toml <crate>
 - `RULES.md` is per-repo (`crates/lele-lint/RULES.md`); never copy rule text here.
 - One root `lele.toml` + `clippy.toml` per workspace; boundary `folders` are workspace-relative
   (the config file's directory is the base).
-- `--sync-methods` (or `just sync-methods`) regenerates the `__methods__/mod.rs` indexes after you add delegates.
+- `--sync-methods` (or `just sync-methods`) regenerates the `mtds/mod.rs` indexes after you add delegates.
 - A `[[lele.project.boundary]]` has two checks: imports (`cannot_use`; `boundary_imports`) and honesty
   (`require = "honest"`; `lele_function_taxonomy`). Ubiquitous language is guidance
   only — the linter does not check names.

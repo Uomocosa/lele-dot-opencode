@@ -59,11 +59,11 @@ impl bevy::prelude::Plugin for Plugin {
 ```
 
 Other trait methods with long bodies are delegated like inherent ones; their body file is
-trait-prefixed: `__methods__/<type>/<trait>_<method>.rs` (e.g. `display_fmt.rs`), unless the
+trait-prefixed: `mtds/<type>/<trait>_<method>.rs` (e.g. `display_fmt.rs`), unless the
 method already starts with the trait name (`from_celsius.rs`, `visit_item_mod.rs`).
 
 `lib.rs` mounts the crate-root bodies folder with
-`#[path = "../__methods__/mod.rs"] mod methods;` (private, never re-exported — bodies are
+`#[path = "../mtds/mod.rs"] mod methods;` (private, never re-exported — bodies are
 reached through their type's methods, never `methods::…`).
 
 ### Component / Resource / Message types

@@ -101,9 +101,10 @@ Cockburn, [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-archit
 
 The top-level source tree should name the features of the system, not the framework that
 delivers it. `src/stock/`, `src/roster/`; never `src/handlers/`, `src/models/`. The three
-deliberate exceptions in this workspace are the dunder layout folders (`LELECORE018`): the
-container `__basic__/` (behaviour-free types do not each need a file and a test) and the
-code dunders `__methods__/` (hide delegate bodies until they are needed) and
+deliberate exceptions in this workspace are the layout folders (`LELECORE018`): the
+delegate-body folder `mtds/` (hide delegate bodies until they are needed; a plain name because
+every crate has one) and the dunder folders, kept for special folders with their own linter
+rules: the container `__basic__/` (behaviour-free types do not each need a file and a test) and
 `__bevy_systems__/` (all systems of a domain are found in one place, mounted
 `#[path = "__bevy_systems__/mod.rs"] pub mod bevy_systems;`).
 
@@ -422,10 +423,10 @@ pub fn read_config(path: &Path) -> Result<Config, Error> {
 **Limits — what the depth test does NOT judge.**
 
 - **Atomic-delegate shells** (`#[atomic_delegates]` `impl` blocks whose bodies live in
-  the crate-root `__methods__/<type>/<method>.rs`) are one-line forwarders **by definition**;
+  the crate-root `mtds/<type>/<method>.rs`) are one-line forwarders **by definition**;
   the split is mandated by **`LELECORE014`** (`method_file_co_location`), not chosen as a design.
   Judging a delegate shell as a pass-through would delete the architecture — it is shape, not
-  an abstraction. Same standing as the `__methods__/`, `__basic__/` and `__bevy_systems__/`
+  an abstraction. Same standing as the `mtds/`, `__basic__/` and `__bevy_systems__/`
   exceptions in §4.
 - **Shape-only items** — `impl From`, `Deref`, a trait impl — restate a type, not a concept.
 - **Thin adapters at an I/O boundary** (§3) are allowed to be thin; the test is on the
@@ -520,7 +521,7 @@ The linter asks rustfmt, not the author's line breaks, which home a method body 
 - **A single simple `match`/`if`/loop** (each arm one expression, no nested `match`/`if`/loop;
   control words inside macro args don't count), or a body of **2 or 3 statements**, sits in a
   plain `impl` block so rustfmt formats it.
-- **Anything else** lives in `__methods__/<type>/<method>.rs` with a real `test_usage`.
+- **Anything else** lives in `mtds/<type>/<method>.rs` with a real `test_usage`.
 
 When the linter reports a delegate that is a one-liner or a single simple block
 (`methods_layout`, LELECORE014), inline it in the type file and delete the file. **Never** split
@@ -612,7 +613,7 @@ scenarios with setup; a plain `#[test]` / `#[tokio::test]` per scenario is right
 one-case `#[rstest]` wrapper is ceremony.
 
 ```rust
-// honest: __methods__/peer_id/short.rs
+// honest: mtds/peer_id/short.rs
 #[rstest]
 #[case("12D3KooWabcdef", "12D3…cdef")]
 #[case("short", "short")]
@@ -621,7 +622,7 @@ fn short_truncates_long_ids(#[case] id: &str, #[case] expected: &str) {
     assert_eq!(PeerId::from(id).short(), expected);
 }
 
-// dishonest: __methods__/swarm/dial.rs: one scenario, plain test
+// dishonest: mtds/swarm/dial.rs: one scenario, plain test
 #[tokio::test]
 async fn dial_reaches_a_listening_peer() { /* two swarms, dial, await the event */ }
 ```
@@ -638,7 +639,7 @@ Judgement only, not enforced: telling honest from dishonest needs the MIR taxono
   | file | `test_usage` shows |
   |---|---|
   | `<type>.rs` | constructs the type / calls one of its methods |
-  | `__methods__/<type>/<method>.rs` | that one method |
+  | `mtds/<type>/<method>.rs` | that one method |
   | `*_plugin.rs` | the plugin added explicitly (`TestApp::new().with_plugin(X)` / `add_plugins(X)`) |
   | inline one-liner in `<type>.rs` | covered by the struct's `test_usage` |
   | `__basic__/`, plain data, `__bevy_systems__/` | no tests |

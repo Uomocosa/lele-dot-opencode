@@ -59,7 +59,7 @@ ones below:
    create or edit" list. Most often: a helper that becomes a method keeps at most 3
    statements inline (`#[rustfmt::skip]` block, no constructors in it); a longer one goes
    behind an empty shell in the type's `#[atomic_delegates]` block with its body and a
-   `test_usage` test in `__methods__/<type>/<fn>.rs`.
+   `test_usage` test in `mtds/<type>/<fn>.rs`.
    LELECORE015 (comments): never just delete a comment. First move what it says into the code:
    rename the item so its name says it, or, when it explains *why* (an edge case, a format
    quirk), add an assertion to the `test_usage` test that proves it. Then delete it.
@@ -68,7 +68,7 @@ ones below:
    up, or a new code appeared in a file you edited, your edit caused it: fix those errors now,
    before picking the next code. A code is finished only when the TOTAL went down.
 6. Diff `git status --short` against the baseline: every path that is new or changed since
-   the baseline must be under `<crate path>/src/` or `<crate path>/__methods__/`, or be a
+   the baseline must be under `<crate path>/src/` or `<crate path>/mtds/`, or be a
    rename-follow edit in `<crate path>/tests|benches|examples/`. Anything else
    → STOP and report (do not revert it yourself).
    Exception: `Cargo.lock` changes made by `cargo`/`just` (dependency re-resolution) are
@@ -80,7 +80,7 @@ ones below:
   `git stash`, `git clean`, `git rm`, `git mv` or `git add` during the loop. The working tree
   holds other people's uncommitted work; reverting a file you "broke" destroys it. To undo your
   own edit, re-edit the file by hand.
-- **Write scope = `<crate path>/src/` and `<crate path>/__methods__/`**, plus the
+- **Write scope = `<crate path>/src/` and `<crate path>/mtds/`**, plus the
   rename-following exception below. Never edit: the repo root (`Cargo.toml`, `lele.toml`,
   `justfile`, `README.md`, `prek.toml`),
   `lele-lint-test-crates/`, `expected.toml`, `RULES.md`/`SKILL.md` (only `just docs` may write
