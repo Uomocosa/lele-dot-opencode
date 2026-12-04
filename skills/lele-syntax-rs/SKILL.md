@@ -30,7 +30,7 @@ model plus how to use the linter. Do not memorise rules: ask the linter, and rea
   crate type); `__bevy_systems__/` and `[[lele.project.entry_points]]` are exempt.
 - **Struct + delegate shells.** `<type>.rs` holds the struct, its `impl Default`, and the
   empty-bodied shells; bodies live in the crate-root `mtds/<type_snake>/<method>.rs`
-  (`LELECORE014` — mounted in `lib.rs` as `#[path = "../mtds/mod.rs"] mod methods;`,
+  (`LELECORE014` — mounted in `lib.rs` as `#[path = "../mtds/mod.rs"] mod mtds;`,
   private and never re-exported — bodies are reached through their type's methods, never
   `methods::…`; a one-liner, or a single simple `match`/`if`/loop, is inlined instead). One
   `#[atomic_delegates]` block per `impl_item_order` group — constructor shells, `pub`

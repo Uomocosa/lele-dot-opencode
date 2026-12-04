@@ -63,7 +63,7 @@ trait-prefixed: `mtds/<type>/<trait>_<method>.rs` (e.g. `display_fmt.rs`), unles
 method already starts with the trait name (`from_celsius.rs`, `visit_item_mod.rs`).
 
 `lib.rs` mounts the crate-root bodies folder with
-`#[path = "../mtds/mod.rs"] mod methods;` (private, never re-exported — bodies are
+`#[path = "../mtds/mod.rs"] mod mtds;` (private, never re-exported — bodies are
 reached through their type's methods, never `methods::…`).
 
 ### Component / Resource / Message types
