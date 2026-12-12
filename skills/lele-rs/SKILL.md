@@ -23,6 +23,8 @@ This is the entrypoint for all Rust work. Read this file first, then load the le
 | Task | Load |
 |------|------|
 | Rust syntax, file layout, delegates, imports, struct shape, judgement rules | `lele-syntax-rs` (+ `references/RATIONALE.md`, `references/SMELLS.md`) |
+| Workspace `vocabulary` crate — what is a term, what moves there, domain layout, prelude | `vocabulary-pattern-rs` |
+| `__basic__/` container — role files, flat re-export, graduation, opting a crate out | `basics-pattern-rs` |
 | Rust dev env — toolchain, tasks, hooks, cargo config (preferred) | `rust-env-rs` |
 | Nix/devenv dev env (LEGACY; opt-in only) | `devenv-rs-legacy` |
 | Bevy ECS Plugin/Component/System patterns (bevy 0.19, Rust) | `bevy-rs` |

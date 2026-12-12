@@ -104,19 +104,20 @@ delivers it. `src/stock/`, `src/roster/`; never `src/handlers/`, `src/models/`. 
 deliberate exceptions in this workspace are the layout folders (`LELECORE018`): the
 delegate-body folder `mtds/` (hide delegate bodies until they are needed; a plain name because
 every crate has one) and the dunder folders, kept for special folders with their own linter
-rules: the container `__basic__/` (behaviour-free types do not each need a file and a test) and
+rules: the container `__basic__/` (optional per crate, see `basics-pattern-rs`) and
 `__bevy_systems__/` (all systems of a domain are found in one place, mounted
 `#[path = "__bevy_systems__/mod.rs"] pub mod bevy_systems;`).
 
-Exports follow the same feature-oriented rule: **one public path per item** — re-export
-only what can move. `__basic__/` is mounted private (`mod basic;`) and each item is
-re-exported flat from the domain `mod.rs` (`pub use basic::enums::HelloKind;` →
-`domain::HelloKind`): a basic type graduates to its own `<type>.rs`, and the flat path
-survives that graduation, while a `pub mod basic;` mount would leak a second path that
-breaks the day the type moves. Traits and systems cannot move — `__traits__/` and
-`__bevy_systems__/` are `pub` (or `pub(crate)`) mounts, never re-exported (`LELECORE018`,
-LELEBEVY001) — so `domain::traits::Greetable` and `domain::bevy_systems::poll_events`
-stay as permanent as the flat path. Every public path is then permanent and unique.
+Exports follow the same feature-oriented rule: **one public path per item**. Two paths to one
+item make grep miss half its uses and let callers drift between spellings. **Preludes are the
+only exception**: a `prelude` module re-exports items for glob import, and a crate's prelude may
+re-export another crate's prelude (`pub use vocabulary::prelude::*;`). Traits and systems keep
+their dunder mounts — `__traits__/` and `__bevy_systems__/` are `pub` (or `pub(crate)`) mounts,
+never re-exported (`LELECORE018`, LELEBEVY001) — so `domain::traits::Greetable` and
+`domain::bevy_systems::poll_events` are their one path. A crate that uses the `__basic__/`
+container mounts it private and re-exports its items flat, so a type can graduate to its own file
+without changing its path (`basics-pattern-rs`). A vocabulary term is always spelled
+`vocabulary::X`, never re-exported by another crate (`vocabulary-pattern-rs`).
 
 Judgement only; the folder shape rules (**`atomic_file`**, **`method_file_co_location`**, **`container_placement`**) enforce the mechanics.
 
