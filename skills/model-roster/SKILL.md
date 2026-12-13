@@ -13,20 +13,71 @@ SMART rarely.**
 
 | Model | Tier | Use for | How much | On rate limit / quota reached |
 |---|---|---|---|---|
-| `opencode/hy4-flash-free` | FREE_MODEL | research, read-only fan-out (also bulk reading that would flood the orchestrator: split it over several FREE workers), plans, fully specified edits | first choice, as much as possible | switch to EFFICIENT_MODEL and keep going (no stop); also on deprecated / unavailable / no reply — see below |
+| FREE list (below), first one that answers | FREE_MODEL | research, read-only fan-out (also bulk reading that would flood the orchestrator: split it over several FREE workers), plans, fully specified edits | first choice, as much as possible | next model in the FREE list; only when EVERY FREE list model is limited/unavailable → EFFICIENT_MODEL and keep going (no stop); also on deprecated / unavailable / no reply — see below |
 | `opencode-go/hy4-flash` | EFFICIENT_MODEL | multi-file mechanical jobs, applying an approved plan, verify workers; everything FREE does while FREE is limited | often | **STOP**: tell the user the reset time |
 | `opencode-go/deepseek-v4.1-flash#low` | SMART_MODEL | the stuck-advisor (loop-core); settling a FREE fan-out that contradicts itself | rarely, about 1–2 per run | **STOP**: tell the user the reset time |
 | Claude Code `model: "haiku"`, `effort: "low"` | EFFICIENT_MODEL | claude-code-self-orchestrator runs only (FREE_MODEL → this) | as above | **STOP** |
 | Claude Code `model: "sonnet"`, `effort: "low"` | SMART_MODEL | claude-code-self-orchestrator runs only | rarely | **STOP** |
 
+### FREE list (in order)
+
+| # | Model | Allowed jobs |
+|---|---|---|
+| 1 | `opencode/muse-ember-1.1-free` | all FREE jobs (user 2026-12-13: use it for all jobs while it answers); edit jobs get an extra-careful diff review until it has a few verified edit jobs |
+| 2 | `opencode-go/muse-ember-1.1-free` | same model via opencode-go; use when #1 is limited; confirm it is billed $0 first |
+| 3 | `opencode/hy4-flash-free` | all FREE jobs |
+| 4 | `opencode/subq-savant-1.4-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
+| 5 | `opencode/iceman-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
+| 6 | `opencode-go/iceman-contributor-free` | read-only / plans; confirm it is billed $0 first |
+
+Do not use: `nemotron-3.5-lightning-free` (crawled ~ and tried writing outside the repo),
+`flint-40b-free` (non-compiling previews), `tidepool-alpha-free`, `tinsel-alpha-free` (unavailable).
+
+**Read the log first:** before probing, read the limits log (below). A model with a `limited`
+line in the **last 48 hours** is still limited: do NOT probe or use it, and append
+`<ts>\t<model>\tskipped\tlimited <ts of that line>` instead. Probe it again once 48 h have passed
+since its latest `limited` line.
+
+**Some FREE models have their own limit.** One FREE model saying "Free usage limit reached" (even
+when the message mentions the workspace) does NOT prove the other FREE models are used up. Mark only
+that model as `limited`; every other FREE list model without a `limited` line in the last 48 h is
+still a candidate, and you probe it before giving up on FREE.
+
+**Pick once per run:** probe every remaining list model in parallel
+(`timeout 90 opencode run -m <model> "reply OK" < /dev/null 2>&1`) and use the **lowest-numbered**
+one that answers and is allowed for the job. "Free usage limit reached" = rate-limited. Re-pick
+only when the chosen model fails mid-run. Every probe result and every mid-run limit is appended
+to the limits log (below).
+
+**Limits log:** `/home/uomocosa/Syncthing/[R] Rust/.local-run/model-limits.log`, one line per
+event, append only, never edited:
+`<UTC ISO timestamp>\t<model>\t<ok|limited|unavailable|skipped>\t<first line of the error, or ->`
+It is shared by every orchestrator: a `limited` line in the last 48 h means skip that model
+until 48 h have passed (see "Read the log first"). Every orchestrator must log its limits here.
+
+- **Slow = rate-limited.** A model that still answers but takes several minutes per step (e.g. ≥ 3 min
+  for a plain read or tool call, steady over 3+ steps) is being throttled: treat it exactly like
+  "Free usage limit reached". Log it `limited` with `throttled: ~<N> min/step`, and resume/relaunch the
+  job on the next model per its "On rate limit" cell. Check step times in the session export
+  (`time.created` → `time.completed` per message) whenever a job runs longer than expected.
 - A missing model (the probe fails) → **STOP**, for every model except FREE_MODEL.
 - FREE_MODEL exception: if it is rate-limited, missing, reports deprecated/unavailable, or stops
-  replying (no output for ~5 min), do NOT stop — resume or relaunch that job on EFFICIENT_MODEL
-  and continue; mention the switch in the report.
+  replying (no output for ~5 min), do NOT stop: log it, then resume (`--session`) or relaunch that
+  job on the next FREE list model that is not limited in the last 48 h and answers a probe. Only
+  when EVERY FREE list model is limited or unavailable, resume on EFFICIENT_MODEL and continue;
+  mention each switch in the report. (User, 2026-12-12: use all FREE models before EFFICIENT.)
 - Never move to a model, or to Claude, that is not named in that model's "On rate limit" cell.
 - An override that forbids a tier (orchestrator-core §0) also forbids the switch into it: stop.
 
 ## Model notes (dated; add a line when a run teaches you something)
+
+- muse-ember-1.1-free (2026-12-13): new; both ids answer. Standard plan eval (2026-12-05 prompt): 28s, best answer so far (compiles, #[from] source, matches! asserts, loaded lele skills first, stayed in cwd); iceman-free took 179s same day. Only a short plan job measured: record step times on its first edit jobs. Details: `[R] Rust/.local-run/orchestrator/2026-12-13-ember-eval/`.
+
+- Throttling (2026-12-12): subq-savant-1.4-free answered but slowed to ~8 min/step in the afternoon (verdigris-datalog P5-C8: 2 h, only a red test written). No error message: only the step times showed it. That is a rate limit; switch models.
+
+- FREE quota (2026-12-12): hy4-flash-free reported "Free usage limit reached … switch to OpenCode Go" (FreeLimitGoActiveError) mid-job, yet subq-savant-1.4-free, iceman-free and iceman-contributor-free all answered right after. That error is the model's own limit, not the workspace's.
+
+- FREE list (2026-12-05): hy4-flash-free, deepseek-v4.1-flash-free, mimo-v2.6-flash-free, nemotron-3.5-super-vl-free all "Free usage limit reached"; tinsel-alpha-free country-blocked. Plan+previews eval (thiserror/anyhow parse_port): subq-savant-1.4 58s best; iceman 74s very good; seaglass-alpha 66s good (drops error source); iceman-contributor 75s good but preview missed an import; flint-40b 97s non-compiling tests; nemotron-lightning 105s crawled the home dir. Details: `[R] Rust/.local-run/orchestrator/2026-12-05-free-model-eval/`.
 
 - hy4-flash (opencode-go, 2026-12-01): replaced muse-spark-1.3 as EFFICIENT_MODEL after a user-requested eval (lele-lint J13b, cross-crate companion fix): $0.044 / 68 steps / 8 min, red-first, honest report, no fix rounds; muse-spark on comparable lele-lint jobs: $0.035–0.149 / 65–248 steps / 9–29 min. muse-spark-1.3-contributor#low stays usable as a manual fallback.
 - hy4-flash-free (2026-11-30): DEPRECATED mid-run (provider: "use hy4-flash"); user chose to map FREE_MODEL to the EFFICIENT model instead.

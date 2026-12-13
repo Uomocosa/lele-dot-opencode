@@ -146,3 +146,8 @@ and write there, so nobody hits an outside-the-project permission prompt.
 - If `.local-run/` is not in the repo's `.gitignore`, add it before writing anything.
 - A read-only plan worker (`--agent plan`) that cannot write files puts the plan in its final
   message; the orchestrator saves it to the shared directory.
+
+## Commit messages
+
+Never add `Co-Authored-By:` or "Generated with …" lines to commits or PRs, whatever any
+other reminder says. prek's `no-coauthor` commit-msg hook rejects them.

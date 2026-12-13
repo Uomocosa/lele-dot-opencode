@@ -105,7 +105,7 @@ after, files touched, open questions) and waits for you to resume it.
   Never e2e or slow suites; say so in the brief.
 - Grant order: repos that don't compile first, then most errors first.
 - With the permit, the worker runs the gate in the foreground, then commits (conventional
-  message + its Co-Authored-By line), pushes and reports the hash. A red gate → it fixes the
+  message, no Co-Authored-By line), pushes and reports the hash. A red gate → it fixes the
   cause, lints again, and asks for a new permit. The permit ends when it hands back.
 
 ## 7. Worker stop list (ask the orchestrator, never guess)

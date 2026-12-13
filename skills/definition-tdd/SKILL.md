@@ -40,7 +40,8 @@ loop:
 2. **Never fix from slow logs alone** — first reproduce the defect in a fast test.
 3. **One defect per iteration** — one fast test, one fix, one gate.
 4. **Never refactor while RED** — get to GREEN first.
-5. **Logging before fixing** — if the red test cannot name the origin, add logging until it can.
+5. **Logging before fixing** — if the red test cannot name the origin, add logging until it can
+   (details: `definition-logging`).
 6. **Stop on first slow red** — do not collect more slow failures; one is enough to restart the loop.
 
 ## 4. Failure Criteria Are Tests Too

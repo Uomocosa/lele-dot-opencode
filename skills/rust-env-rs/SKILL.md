@@ -38,11 +38,72 @@ ci: build check
 ```
 
 - Keep leaves independent (no `just a: b` chains for checks); `ci` is the only aggregate.
+- Test runs, tiers and groups: see §2b.
 - In a workspace, run the linter once per crate: `lele-lint --config lele.toml crates/<name>`.
 - Call fleet tools by their plain name (`lele-lint`, `lele-bevy-lint`, `lele-function-taxonomy`),
   never `cargo run --manifest-path ../…`. Locally the name resolves to a `<fleet>/bin` shim
   (written by `lele-release setup`) that builds the sibling checkout, so tool changes need no
   `just install`; `LELE_USE_INSTALLED=1` forces the installed binary. See lele-release README.
+
+## 2b. Tests — how runs are grouped, and why
+
+Goal: the loop an agent runs dozens of times a day stays seconds-fast and small in RAM, while nothing
+is ever skipped for good. Every heavy kind of test gets a name tag, a tier and, if it hogs a resource,
+a nextest group. (Learned 2026-12-06 on freenet-libp2p-bevy-plugin: 90 s fast suite -> 27 s; a
+one-test filter that linked ~22 workspace binaries swapped a game out of RAM.)
+
+| Run | Builds | Runs | Who / when |
+|---|---|---|---|
+| `just tp <package> <pattern>` | that package's test targets only | name filter | workers while iterating (default) |
+| `just t <pattern>` | every test binary in the workspace | name filter | only when the pattern spans packages |
+| `just test` | all | fast suite (no tagged tests) | worker once before each commit |
+| `just previews` / `just slow` | all | one tag | by hand, or via test-all |
+| `just test-all` = `test previews slow` | all | everything | pre-push hook; orchestrator pushes at milestones |
+
+```just
+[doc('Filtered tests of ONE package: builds only its test binaries.')]
+tp PACKAGE PATTERN *FLAGS:
+    VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --all-targets --all-features -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
+```
+Why `tp` first: cargo builds every target the run *could* select before nextest filters names, so
+`just t x` on a workspace whose crates all depend on a core crate re-links every test binary after any
+core edit (GBs of linker RAM each). `-p` keeps it to one package's binaries. Note the name filter matches
+test names, not packages: tests living in `examples/` or `tests/` crates need their own `tp` call.
+
+**Tags are name suffixes** (filters use `(::|$)` because rstest appends `::case_N`):
+- `_png_preview`, `_scene_preview`, `_mp4_preview`: rendered previews (CPU renderer, 5-30 s each).
+  Group `render`, max 2 at a time, `LP_NUM_THREADS=4`. A plain `_preview` ending is NOT a tag (it
+  swallowed unit tests once). `just previews` runs them.
+- `_slow`: any test over 30 s in the fast suite. Split it (one rstest case -> its own fn; a 1k/10k
+  loop -> two tests) so the cheap part stays fast. `just slow` runs them.
+
+**Resource groups** (nextest `[test-groups]`; membership by filter):
+- `render = { max-threads = 2 }` for previews.
+- `network = { max-threads = 4 }` for tests that open real sockets / swarm runtimes. Their
+  `#[tokio::test(flavor = "multi_thread", worker_threads = 2)]` — never leave `worker_threads` unset
+  (default = one thread per core, times nextest's per-core parallelism). Prefer a deterministic sim
+  over real TCP when the crate has one.
+
+```toml
+[profile.default]
+slow-timeout = "60s"
+default-filter = "not test(/_(png|scene|mp4)_preview(::|$)/) and not test(/_slow(::|$)/)"
+[test-groups]
+render = { max-threads = 2 }
+network = { max-threads = 4 }
+[[profile.default.overrides]]
+filter = "test(/_(png|scene|mp4)_preview(::|$)/)"
+test-group = "render"
+[profile.default.junit]
+path = "junit.xml"
+```
+`just previews` / `just slow` pass `--ignore-default-filter -E '<tag filter>'`.
+
+**Timings:** junit writes `<workspace>/target/nextest/default/junit.xml` on every run (also hook runs,
+whose output prek hides); last run only. Read it for slow (>60 s, or >25% of the suite) and flaky tests.
+
+**Machine share:** agents build at low priority (`nice -n 19 ionice -c3`, and opencode workers in a
+capped user scope, see opencode-orchestrator); `.cargo/config.toml` keeps `jobs = 1`.
 
 ## 3. Hooks — `prek.toml` driving `just`
 

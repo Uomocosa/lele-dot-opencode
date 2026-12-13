@@ -10,6 +10,10 @@ run it, read what it really did, check it, and then either answer it yourself or
 decision to the user. Your own context is the expensive part: spend it on mapping, briefing and
 verifying, never on bulk edits.
 
+**UI jobs** (layout, visuals, animation): also load `ui-design-review`. You picture the result,
+fill the gaps with your own taste, and review screenshots and videos yourself; design and
+review never go to a worker.
+
 HOW a worker is launched, resumed and read is in the calling skill (`opencode-orchestrator` or
 `claude-code-self-orchestrator`). Everything else is here.
 
@@ -43,7 +47,9 @@ When a worker fails (wrong result, stuck, or "blocked"), after the FIRST failure
 
 1. **You replan.** Re-read its hand-back and do a short, bounded check yourself (≤ ~10 tool
    calls, targeted reads only: run the old version, diff old vs new, read the cited lines).
-   Write ranked hypotheses in the plan file. A failure often means the brief framed the problem
+   Write ranked hypotheses in the plan file. In a project with a domain rulebook (e.g. the MTG
+   Comprehensive Rules), the check starts with the rules: quote the rule that decides the failing
+   behaviour, including WHEN it happens, before accepting any hypothesis about engine order or timing. A failure often means the brief framed the problem
    wrong; a better model with the same framing fails more expensively.
 2. **The retry gets a sharper brief**: the hypotheses and the one experiment that tells them
    apart.
@@ -88,11 +94,12 @@ The orchestrator splits the work; a worker never gets more than one job.
 
 | Tier | Who runs it | What |
 |---|---|---|
-| fast | the editing worker, every job | build/check + clippy + lint of the crates it touched (foreground) |
-| full | once per batch of jobs: the orchestrator, or a dedicated **verify worker** (EFFICIENT_MODEL, read-only + run gates, writes a gate report) | full unit suite, slow e2e suites, pre-push hooks |
+| fast | the editing worker, every job | while iterating: only the tests it touched, built for one package (`just tp <package> <pattern>`; `just t` only when the pattern spans packages); before committing: the commit hooks (fmt/clippy/lint) and the whole FAST suite (`just test`, foreground) |
+| full | on push only: the pre-push hook (`just test-all` = fast + previews + `_slow`), or a verify worker | everything, incl. slow e2e suites |
 
-- Commit and push when you see fit (orchestrator or worker), on the current branch. Where the
-  repo's pre-push hook runs the full suite, the push itself is the full tier.
+- Workers commit, never push. The orchestrator pushes at milestones it picks (a finished step group,
+  end of session), not after every job: the push (pre-push hook = full tier) is the slow part.
+  (User decision 2026-12-06.)
 - **Branches: stay on the current branch.** Never create, switch, rebase onto or merge into
   another branch (main included); the user does that personally. Report it as "committed and
   pushed on the current branch `<name>`".
@@ -117,10 +124,23 @@ code. Include:
   it was decided with the user — then say "Design (decided)". Tell the worker to confirm or
   contradict each pointer with evidence.
 - **Evidence rule**: every claim about existing code cites a `file:line` the worker actually read.
+- **Domain rules first** (projects with a rulebook): before writing ANY brief — a new job, a retry,
+  or a resume that "just" fixes a failing test — read the rules that decide the behaviour yourself
+  and quote them in the brief. Say whether the fix mirrors the rule or is a stopgap; a stopgap is
+  told to the user before launch and recorded as a named rule difference. Never pass a worker's
+  engine-order/timing guess on as the fix without the rule that says when. (2026-12-06: a verdigris
+  retry briefed "move the system to another schedule set"; CR 122.6/614.1c said the counter is part
+  of the move itself — the brief turned a modelling question into plumbing.)
 - **Debugging tasks**: reproduce and read the real logs first; rank hypotheses before editing.
+  Every brief that may meet a red test tells the worker to load `definition-logging` (log first,
+  trace on, logs stay in the code).
 - **Skills** to load by name, and the repo rules that bite.
 - **Visual work**: the worker must LOOK at every preview it produces (read the PNG; extract mp4
   frames) and describe it.
+- **You are the worker** (always in the brief and in `worker-env.md`): "You are the worker. Do the
+  job yourself in this turn. Never start subagents or delegate (no task/agent tools): when your
+  turn ends nobody reads their results. Do not end your turn until the job is done or a stop rule
+  applies." (2026-12-05: a worker delegated mapping to a subagent and ended its turn waiting.)
 - **Stop rule**: when to stop and ask instead of guessing (config/rule changes, behaviour or API
   changes, anything irreversible, a conflict with a rule the user stated).
 - **Test-run cap** (always in the brief and in `worker-env.md`): the same failing test (by name)
@@ -128,8 +148,12 @@ code. Include:
   Slow or outward-facing runs (e2e, anything that sends to Telegram or another service) are capped
   at **2**. After the last allowed failure the worker stops: no more edits, no extra run. It hands
   back, for each run, the error line, what it changed before that run, and ranked hypotheses.
-- **Gate + commit**: the full gate, then the conventional commit message (with the worker's
-  Co-Authored-By trailer) and push — only if the user allowed commits; otherwise "leave the
+- **Filtered tests while iterating** (always in the brief): run only `just tp <package> <pattern>` (or the
+  repo's filter equivalent) for touched tests — a workspace-wide `just t` re-links every test binary
+  (see rust-env-rs §2b); the full suite runs once, at the gate. (2026-12-05: verdigris
+  full `just test` is ~30s warm / 2+ min after a rebuild; a filtered run is 1-2s.)
+- **Gate + commit**: the full gate, then the conventional commit message (no Co-Authored-By
+  or other AI attribution trailer, ever) and push — only if the user allowed commits; otherwise "leave the
   change uncommitted". Run each gate step once: if a hook already runs the slow suite, do not
   also run it by hand. Never `--no-verify`.
 - **Report**: the worker writes the full report to a file in the shared work dir and hands back only the
@@ -164,10 +188,25 @@ passes, the difference is in the port, not in production code.
 up). Read-only checks are fine. Runs that compete for the same resources (cargo lock, a shared
 display, a rate-limited network) wait until the worker is idle.
 
+### Slow tests: flag them, never live with them silently
+
+On every full-suite run (yours, a worker's, a pre-push hook log), look for slow tests: nextest marks
+them `SLOW [> 60s]` and prints each test's time. Report to the user right away any single test over
+**60 s**, or any one test taking more than ~25% of the suite. Include its name and file:line, the
+measured time, what it does that is big (setup size, loops, all-cards fixtures), and 2–3 options to
+make it fast without losing coverage. The user decides; never speed-tune it on your own, and never
+just raise worker timeouts to fit it. Workers' briefs say the same: a test over 60 s goes in the report.
+Example (2026-12-01): `compile_card::tests::test_usage` put all ~140 fixture cards in one MockGame
+(~1070 s); one small game per card kept the coverage at 4.9 s, and the full suite went from ~20 min to 24 s.
+
 ## 4. Decide: answer it, or ask the user
 
 **Answer the worker yourself** when the answer follows from facts, the repo, its skills, or a
 rule the user already stated, and keep going step by step.
+
+**Domain-rule questions are never the user's** (e.g. "how does this MTG rule work?"). Settle them
+yourself from the repo's rules docs (e.g. `docs/MagicCompRules-*.txt`) or online (official rulings,
+Scryfall/Gatherer), cite the rule or source, and continue. Only design choices go to the user.
 
 **Report to the user and stop** when the choice is theirs: config or rule changes,
 behaviour/API/look changes, scope beyond the request, deleting or reverting work, a conflict with
