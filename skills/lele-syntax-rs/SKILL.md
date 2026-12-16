@@ -27,14 +27,15 @@ model plus how to use the linter. Do not memorise rules: ask the linter, and rea
 - **Atomic files.** One primary item per file, named after it (`config.rs` holds
   `pub struct Config`). A free `pub fn` in `src/` is an error (`no_free_functions`): make it
   a method of its first argument's type or of its return type (a newtype if neither is a
-  crate type); `__bevy_systems__/` and `[[lele.project.entry_points]]` are exempt.
+  crate type); `__bevy_systems__/` and `[[lele.project.entry_points]]` are exempt — where the
+  body goes is decided by the `mtds` rule when it is enabled.
 - **Struct + delegate shells.** `<type>.rs` holds the struct, its `impl Default`, and the
   empty-bodied shells; bodies live in the crate-root `mtds/<type_snake>/<method>.rs`
-  (`LELECORE014` — mounted in `lib.rs` as `#[path = "../mtds/mod.rs"] mod mtds;`,
+  (`mtds`, LELECORE009 — mounted in `lib.rs` as `#[path = "../mtds/mod.rs"] mod mtds;`,
   private and never re-exported — bodies are reached through their type's methods, never
-  `methods::…`; a one-liner, or a single simple `match`/`if`/loop, is inlined instead). One
-  `#[atomic_delegates]` block per `impl_item_order` group — constructor shells, `pub`
-  shells, `pub(crate)` shells; no block mixes groups and `new` is never delegated (`LELE032`)
+  `mtds::…`; a one-liner, or a single simple `match`/`if`/loop, is inlined instead). One
+  `#[atomic_delegates]` block per `impl_item_order` group (LELE027) — constructor shells, `pub`
+  shells, `pub(crate)` shells; no block mixes groups and `new` is never delegated (`mtds`, LELECORE009)
   — so hand-written impls sit between the blocks in the fixed order constructors →
   trait impls → `pub` fns:
 
@@ -95,11 +96,11 @@ impl UnixTime {
   the file that defines the type (`cfg(feature)` impls included); blanket impls and impls
   for foreign types live in the trait's `__traits__/` file. A `__basic__` type is a
   container item and keeps no impls — graduate it to its own `<type>.rs` first.
-- **Trait impl methods are placed like inherent ones** (`LELECORE009`): one-liner, simple block,
+- **Trait impl methods are placed like inherent ones** (`mtds`, LELECORE009): one-liner, simple block,
   or `mtds/<type>/<trait>_<method>.rs` (prefix dropped when the method already starts
   with the trait name: `from_celsius.rs`, `visit_item_mod.rs`). A per-method shell names its
   trait: `#[atomic_delegate(Foo, Rule)]`. Exempt: `impl Default`, and methods listed in
-  `[[lele.project.inline_trait_methods]]`, which must stay inline (`LELE043`).
+  `[[lele.project.inline_trait_methods]]`, which must stay inline (`mtds`, LELECORE009).
 - **Imports.** Import the domain and qualify: `use crate::stock;` then `stock::Item`.
   The one exception is a trait: import it with `use crate::stock::traits::Greetable;`
   so its methods are callable. `super::` is allowed only inside `#[cfg(test)]`;
@@ -114,17 +115,18 @@ impl UnixTime {
   `X::from(...)`? Derive it with `derive_more::From` (`#[from(forward)]` to accept `Into`
   types); never on a type with an invariant — see RATIONALE §9.
 - **Errors.** `thiserror` enums; never `unwrap`/`expect`/`panic`. Keep a caught error as a
-  `#[source]`/`#[from]` field, never its text (`no_stringified_errors`), and never print the
-  source in the variant's message (`error_message_omits_source`); a binary prints the chain.
+  `#[source]`/`#[from]` field, never its text (`errors`, LELECORE019), and never print the
+  source in the variant's message (the same `errors` rule); a binary prints the chain.
 - **Tests.** Each non-trivial file carries an inline `test_usage` (or `// no test_usage necessary`; see §19 for how to write tests here).
   Test tags are name suffixes: `_slow` (over 30 s in the fast suite), `_png_preview`, `_scene_preview`, `_mp4_preview` (a plain `_preview` ending is NOT a tag).
   `just test` skips tagged tests; `just slow` / `just previews` / `just test-all` run them (rust-env-rs).
 - **No comments** in `src/`/`mtds/` except the final `// no test_usage necessary` opt-out.
 - **Helpers are methods.** No private `fn` anywhere (`helpers_are_methods`): a helper is a
   `pub(crate)` method or associated fn of the type it serves — an `#[atomic_delegates]` shell
-  (body in `mtds/`) or an inline one-liner. In every impl block the `pub` methods come first,
+  (body in `mtds/` — where the body goes is decided by the `mtds` rule when it is enabled)
+  or an inline one-liner. In every impl block the `pub` methods come first,
   then the `pub(crate)` ones (`pub_before_crate`). A `mtds/<type>/<method>.rs` file holds only
-  `use`s, private `const`s, `pub fn <method>` and its tests (`methods_are_delegates`); internal
+  `use`s, private `const`s, `pub fn <method>` and its tests (`mtds`, LELECORE009); internal
   types (visitors, hit records) live in `src/` as `pub(crate)`.
 - **Recursion.** A tree walk lives in an inner `fn recursion(...)` inside its public function;
   the public function owns the accumulator and returns it (RATIONALE §11). It is the only inner
@@ -142,7 +144,7 @@ impl UnixTime {
 - **Body placement.** A one-liner goes inline under `#[rustfmt::skip]`; a single simple
   `match`/`if`/loop or a 2–3 statement body goes inline in a plain `impl` block; anything else
   goes to `mtds/`. Never pad a body or change a signature to keep a file. Only the
-  user may add `[[lele.rules.lint.atomic_delegates.exempt]]` (RATIONALE §15).
+  user may add `[[lele.rules.lint.mtds.exempt]]` (RATIONALE §15).
 - **Abstraction level.** A `struct`/`enum` name is a noun (the object), a `fn` name is a verb
   (the action), a `bool` is a question; only a *domain concept* name is short (1–2 words);
   internal machinery — even `pub`, which atomic files make almost everything — is named as

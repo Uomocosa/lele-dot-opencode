@@ -32,16 +32,17 @@ similar signature, the caller still has to read it: that is a layer, not an abst
 (§13, SMELLS S5).
 
 This limit judges *designed* seams only. A `#[atomic_delegates]` shell is a one-line
-forwarder **on purpose** (`method_file_co_location` requires the split); shape-only items
+forwarder **on purpose** (`mtds`, LELECORE009, requires the split); shape-only items
 (`From`, `Deref`, trait impls) and thin I/O adapters (§3) are likewise exempt from this
 depth limit. (Placement is a separate matter: trait impl methods ARE placed by
-`atomic_delegates` like inherent ones — only `impl Default` and methods listed in
+`mtds` (LELECORE009) like inherent ones — only `impl Default` and methods listed in
 `[[lele.project.inline_trait_methods]]` stay inline.) Deleting an
 atomic delegate is deleting the architecture, not an abstraction (§13, *Limits*).
 
 Enforced in part by **`helpers_are_methods`** (no private `fn`: a helper is a `pub(crate)` method
-of the type it serves), **`methods_are_delegates`** (a method file holds only its body) and
-**`no_inner_fns`**. Everything else is judgement.
+of the type it serves — where the body goes is decided by the `mtds` rule when it is enabled),
+**`mtds`** (LELECORE009; a method file holds only its body) and **`no_inner_fns`**. Everything
+else is judgement.
 
 Refs: Fowler, [Extract Function](https://refactoring.com/catalog/extractFunction.html) and
 [Parameterize Function](https://refactoring.com/catalog/parameterizeFunction.html);
@@ -119,7 +120,7 @@ container mounts it private and re-exports its items flat, so a type can graduat
 without changing its path (`basics-pattern-rs`). A vocabulary term is always spelled
 `vocabulary::X`, never re-exported by another crate (`vocabulary-pattern-rs`).
 
-Judgement only; the folder shape rules (**`atomic_file`**, **`method_file_co_location`**, **`container_placement`**) enforce the mechanics.
+Judgement only; the folder shape rules (**`atomic_file`**, **`mtds`** (LELECORE009), **`container_placement`**) enforce the mechanics.
 
 Ref: Robert C. Martin, [Screaming Architecture](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html).
 
@@ -171,17 +172,17 @@ Refs: Serenity/JS, [Screenplay Pattern](https://serenity-js.org/handbook/design/
 - **snapshot / golden test** — asserts exact output against a checked-in file.
 - **property-based test** — asserts an invariant over generated inputs.
 
-Enforced in part by **`test_inline`** (inline tests only), **`no_dunder_tests`** (no tests in `__basic__/`), and
+Enforced in part by **`test_inline`** (inline tests only), **`no_tests_in_plain_data`** (LELETEST004; no tests in `__basic__/` or plain-data files), and
 **`test_usage`** (every file).
 
 ## 8. Dummy `Default` for process handles
 
 A struct that owns a spawned handle (`std::process::Child`, a socket, a task) cannot
-`spawn().unwrap()` in `Default` — this workspace denies `unwrap`/`expect`/`panic` (the `clippy_config_cargo` lint set).
+`spawn().unwrap()` in `Default` — this workspace denies `unwrap`/`expect`/`panic` (the `clippy_config` lint set, LELECORE012).
 Prefer `Option<Child>` with `Default => None` and handle `Some` at the call site. Only add
 `#[allow(clippy::unwrap_used)]` with explicit user approval (see SKILL.md §3).
 
-Judgement only; the lint gate is enforced by **`clippy_config_cargo`**.
+Judgement only; the lint gate is enforced by **`clippy_config`** (LELECORE012).
 
 ## 9. Constructors come from `derive_more::From`
 
@@ -425,7 +426,7 @@ pub fn read_config(path: &Path) -> Result<Config, Error> {
 
 - **Atomic-delegate shells** (`#[atomic_delegates]` `impl` blocks whose bodies live in
   the crate-root `mtds/<type>/<method>.rs`) are one-line forwarders **by definition**;
-  the split is mandated by **`LELECORE014`** (`method_file_co_location`), not chosen as a design.
+  the split is mandated by **`mtds`** (LELECORE009), not chosen as a design.
   Judging a delegate shell as a pass-through would delete the architecture — it is shape, not
   an abstraction. Same standing as the `mtds/`, `__basic__/` and `__bevy_systems__/`
   exceptions in §4.
@@ -466,7 +467,7 @@ let deck = Deck::try_from(deck::Saved(path))?;
 ```
 
 The newtype follows §12: it carries a *role* (`Capacity`, `Saved`), never a synonym.
-`conversion_is_from` (LELE036) reports the one-argument builder and, when the argument is a
+`constructors` (LELE036) reports the one-argument builder and, when the argument is a
 bare primitive, tells you to name it first.
 
 `&Path` arguments are fine as they are: the type already says what the value is.
@@ -510,7 +511,7 @@ impl TryFrom<Vec<Card>> for Deck {
 A wrapper over unsigned integers (`Bytes(Vec<u8>)`) needs no entry: neither `u8` nor
 `Vec<u8>` says what the bytes are, so the name is the whole point.
 
-Enforced: `conversion_is_from` (LELE036), `no_collection_newtype` (LELE026). The choice of
+Enforced: `constructors` (LELE036), `no_collection_newtype` (LELE026). The choice of
 *which* collections deserve a wrapper stays judgement, gated by the user's `lele.toml` entry.
 
 ## 15. A one-line body stays inline — never pad to keep a delegate
@@ -522,20 +523,21 @@ The linter asks rustfmt, not the author's line breaks, which home a method body 
 - **A single simple `match`/`if`/loop** (each arm one expression, no nested `match`/`if`/loop;
   control words inside macro args don't count), or a body of **2 or 3 statements**, sits in a
   plain `impl` block so rustfmt formats it.
-- **Anything else** lives in `mtds/<type>/<method>.rs` with a real `test_usage`.
+- **Anything else** lives in `mtds/<type>/<method>.rs`; the `test_usage` rule (LELECORE006), not
+  `mtds`, owns its test.
 
 When the linter reports a delegate that is a one-liner or a single simple block
-(`methods_layout`, LELECORE014), inline it in the type file and delete the file. **Never** split
+(`mtds`, LELECORE009), inline it in the type file and delete the file. **Never** split
 one statement into `let x = <expr>; <use of x>`, add a guard that does nothing, or change a
 method's signature (for example make it return a value) to reach more statements: that
 satisfies the check and defeats the rule.
 
-`[[lele.rules.lint.atomic_delegates.exempt]]` (crate plus reason) is the one exception: a crate that cannot
+`[[lele.rules.lint.mtds.exempt]]` (crate plus reason) is the one exception: a crate that cannot
 depend on `atomic-delegate-macros` (for example `lele-snake-case`) may keep the
 anything-else methods in a plain `impl` block. The entry is the user's decision, never the
 agent's.
 
-Enforced: `atomic_delegates` (LELECORE009), `methods_layout` (LELECORE014).
+Enforced: `mtds` (LELECORE009).
 
 ## 16. Each crate adds only what it owns
 
@@ -664,7 +666,7 @@ Judgement only, not enforced: telling honest from dishonest needs the MIR taxono
 - One test module per file; previews may keep a module in `__bevy_systems__/` (D12).
 - State comes from `testing/` (§20); each scenario is tested once, at its level (§21).
 
-Enforced in part by **`test_inline`** (inline tests only), **`no_dunder_tests`** (no tests in
+Enforced in part by **`test_inline`** (inline tests only), **`no_tests_in_plain_data`** (LELETEST004; no tests in
 `__basic__/`), **`test_usage`** (every file), **LELETEST005/LELETEST006/LELECORE007**. Related: §17, §18, §20, §21, SMELLS S9.
 
 ## 20. Set up tests through `testing/`

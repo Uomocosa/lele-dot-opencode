@@ -1,7 +1,7 @@
 # Audit lenses
 
 Load the full section for any rule a proposal touches (`lele-lint --explain <CODE>`). For the
-`name` lens always read LELECORE001, LELE011, LELE012, LELECORE010, LELE026, LELECORE014.
+`name` lens always read LELECORE001, LELE012, LELECORE010, LELE026, LELECORE009.
 
 ## `lint`
 

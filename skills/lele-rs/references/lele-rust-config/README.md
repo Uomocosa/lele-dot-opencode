@@ -8,9 +8,9 @@ Two variants:
 
 Copy these files to a crate (or workspace) root, replacing `<crate>` with the crate name:
 
-- `Cargo.toml` — edition 2024, full `lints.clippy` (`clippy_config_cargo`), pinned `=version` deps. In a workspace,
+- `Cargo.toml` — edition 2024, full `lints.clippy` (`clippy_config`, LELECORE012), pinned `=version` deps. In a workspace,
   move `[profile.*]` and `[workspace.dependencies]` to the root `Cargo.toml` and use `dep.workspace = true`.
-- `clippy.toml` — 4 `allow-*-in-tests` (`clippy_config_clippy`); one per workspace root.
+- `clippy.toml` — 4 `allow-*-in-tests` (`clippy_config`, LELECORE012); one per workspace root.
 - `lele.toml` — honesty defaults + boundary examples; one per workspace root. Boundary `folders` are
   workspace-relative (crate-relative only when the crate is the repo root).
 - `rust-toolchain.toml` — nightly channel + components (add `targets = ["wasm32-unknown-unknown"]` for freenet).

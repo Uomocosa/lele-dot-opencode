@@ -20,7 +20,7 @@ GENERATED_MARKERS = ("@generated", "DO NOT EDIT")
 
 def pool(crate: Path) -> list[Path]:
     files = []
-    for root in ("src", "methods"):
+    for root in ("src", "mtds"):
         base = crate / root
         if not base.is_dir():
             continue

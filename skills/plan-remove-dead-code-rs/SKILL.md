@@ -12,7 +12,7 @@ load the listed skills, read RATIONALE.md + SMELLS.md + `lele-lint --rules-md` (
 `lele-bevy-lint --emit rules-md` for Bevy crates), run the **baseline** `just lint|bevy-lint|clippy`,
 and open the first reply with the **Setup:** proof block. The lele layout changes what a
 "consumer" is: `mod.rs` `pub use` flattening, `__basic__/` re-exports, `bevy_systems/` systems
-registered only in a plugin, and `methods/` delegate bodies reached through `#[atomic_delegates]`
+registered only in a plugin, and `mtds/` delegate bodies reached through `#[atomic_delegates]`
 shells are all normal — none of them proves an item is used, and none proves it is dead.
 
 ## Also dead

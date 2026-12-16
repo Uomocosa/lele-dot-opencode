@@ -44,7 +44,7 @@ def find_crate(file: Path) -> Path:
 
 
 def definitions(crate: Path) -> dict[str, list[tuple[str, str]]]:
-    roots = [str(crate / r) for r in ("src", "methods") if (crate / r).is_dir()]
+    roots = [str(crate / r) for r in ("src", "mtds") if (crate / r).is_dir()]
     out = subprocess.run(
         ["ast-grep", "scan", "--inline-rules", RULE, "--json=compact", *roots],
         capture_output=True, text=True,
@@ -61,7 +61,7 @@ def definitions(crate: Path) -> dict[str, list[tuple[str, str]]]:
 
 
 def methods_dir(crate: Path, type_name: str) -> Path | None:
-    for base in (crate / "methods", crate / "src" / "methods"):
+    for base in (crate / "mtds", crate / "src" / "mtds"):
         candidate = base / snake(type_name)
         if candidate.is_dir():
             return candidate
@@ -93,7 +93,7 @@ def main() -> int:
     for type_name in dict.fromkeys(shells):
         folder = methods_dir(crate, type_name)
         if folder is None:
-            print(f"(no methods folder found for `{type_name}`)\n")
+            print(f"(no mtds folder found for `{type_name}`)\n")
             continue
         for path in sorted(folder.glob("*.rs")):
             if path.name == "mod.rs":

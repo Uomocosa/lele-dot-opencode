@@ -176,7 +176,7 @@ pub fn read_config(path: &Path) -> Result<Config, Error> {
 
 Trigger: `pub` item whose body is a single call at the same abstraction level; a wrapper with
 no invariant and no role. Counter-indication — do **not** flag: `#[atomic_delegates]` shells
-(one-line by design; `method_file_co_location` mandates the split — RATIONALE §13 *Limits*),
+(one-line by design; `mtds` (LELECORE009) mandates the split — RATIONALE §13 *Limits*),
 a thin adapter at an I/O boundary (RATIONALE §3), a shape-only item (`impl From`, `Deref`,
 trait impl), or a deliberate seam for a `[[lele.project.boundary]]`.
 

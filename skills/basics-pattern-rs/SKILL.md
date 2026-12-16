@@ -22,7 +22,7 @@ Bevy messages/resources/components without hand-written methods — grouped by r
 ```
 
 Why: behaviour-free types do not each need a file and a test. No `#[cfg(test)]` inside
-`__basic__/` (LELETEST001); a type in `__basic__/` keeps no impls (LELE042): when it gains one,
+`__basic__/` (LELETEST004, `no_tests_in_plain_data`); a type in `__basic__/` keeps no impls (LELE042): when it gains one,
 it graduates.
 
 ## 2. Mount and exports
@@ -67,7 +67,7 @@ Several rules skip `__basic__/`, so flattening shows findings the container hid.
 for them **before** moving files and decide the answers up front (renames are public API changes:
 callers outside the domain need edits, so the user decides the new names).
 
-- **LELE012 `no_stuttered_type`**: a name that repeats its folder (`p2p::P2PSet`,
+- **LELE012 `no_stutter`**: a name that repeats its folder (`p2p::P2PSet`,
   `spectator::SpectatorCount`). Do not take the lint's bare suggestion (`p2p::Set`) by default:
   name what the type is for (`p2p::MailboxIo`, `spectator::Audience`), so it still reads well
   once imported without the folder prefix.
@@ -79,7 +79,7 @@ callers outside the domain need edits, so the user decides the new names).
   type's file, ordered by field mention, then by method signature. Every function in
   `mtds/<host>/` (constructors and helpers too) counts as the host using the type, so error types
   such as `SealError` usually become companions of their host.
-- **LELECORE006 / LELETEST004 `test_usage`**: plain-data files need no test, and a test there is an
+- **LELECORE006 `test_usage` / LELETEST004 `no_tests_in_plain_data`**: plain-data files need no test, and a test there is an
   error. An alias-only file (only `use` + `type` items) is plain data. A file with an alias plus a
   `fn` is not.
 

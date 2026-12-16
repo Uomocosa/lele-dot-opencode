@@ -1,6 +1,6 @@
 ---
 name: blind-review-crate-rs
-description: Use when the user wants a blind legibility review of a Rust crate — samples N files (default 5) from src/ and methods/ (skipping __basic__/, mod.rs, lib.rs, main.rs, build.rs, constants.rs, tests, generated and recently reviewed files), runs blind-review-file-rs on each with parallel tool-less subagents, then reports one combined table and refactor-workflow-rs-format edit previews. No edits.
+description: Use when the user wants a blind legibility review of a Rust crate — samples N files (default 5) from src/ and mtds/ (skipping __basic__/, mod.rs, lib.rs, main.rs, build.rs, constants.rs, tests, generated and recently reviewed files), runs blind-review-file-rs on each with parallel tool-less subagents, then reports one combined table and refactor-workflow-rs-format edit previews. No edits.
 ---
 
 # Blind Review — crate sample (Rust)

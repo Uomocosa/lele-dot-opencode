@@ -49,7 +49,7 @@ ones below:
 0. Once, before any edit: save `git status --short` to a scratch file (baseline).
 1. Lint the crate. Count errors per code. 0 errors → **Done**.
 2. Pick ONE code. Priority: structural/placement first (helpers or types in method files,
-   atomic file, free functions, methods layout, delegates, re-exports), then naming/imports,
+   atomic file, free functions, `mtds` layout/delegates (LELECORE009), re-exports), then naming/imports,
    then comments and impl ordering last. Ties → fewest errors first.
 3. Read the code's `Fix:` line in the `lele-lint-rules-rs` skill and `--explain <CODE>` once;
    follow its Good example. Each error's `help:` line is the fix for that exact site.
@@ -59,7 +59,8 @@ ones below:
    create or edit" list. Most often: a helper that becomes a method keeps at most 3
    statements inline (`#[rustfmt::skip]` block, no constructors in it); a longer one goes
    behind an empty shell in the type's `#[atomic_delegates]` block with its body and a
-   `test_usage` test in `mtds/<type>/<fn>.rs`.
+   `test_usage` test in `mtds/<type>/<fn>.rs` — where the body goes is decided by the
+   `mtds` rule when it is enabled.
    LELECORE015 (comments): never just delete a comment. First move what it says into the code:
    rename the item so its name says it, or, when it explains *why* (an edge case, a format
    quirk), add an assertion to the `test_usage` test that proves it. Then delete it.

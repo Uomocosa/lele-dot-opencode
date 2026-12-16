@@ -45,13 +45,13 @@ crate checked by `lele-lint`, this order wins, top to bottom:
 Ponytail's "no abstraction / wrapper / type conversion / shortest diff / deletion beats
 addition" applies only to *new, unrequested* abstraction. It never licenses avoiding or
 deleting linter-mandated shape: `single_field_newtype` + `Deref`, `__basic__/` placement,
-`#[atomic_delegates]` shells, `methods/<type>/<method>.rs`, `test_usage`, `thiserror`
+`#[atomic_delegates]` shells, `mtds/<type>/<method>.rs`, `test_usage`, `thiserror`
 enums, `From`/`TryFrom`, and boundary honesty.
 
-Do not write `shortcut:` comments in `src/` or `methods/` (LELE031). Keep the ledger
+Do not write `shortcut:` comments in `src/` or `mtds/` (LELECORE015). Keep the ledger
 outside `src/` (`/ponytail-debt`), or use a `///` note in `constants.rs` only.
 
-"Trivial changes need no test" yields to LELE009: a file ends with a `test_usage` test or
+"Trivial changes need no test" yields to LELECORE006: a file ends with a `test_usage` test or
 `// no test_usage necessary`. The clippy `#[allow]` gate is unchanged.
 
 ## Skill Architecture

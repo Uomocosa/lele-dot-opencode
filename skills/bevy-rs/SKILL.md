@@ -23,13 +23,13 @@ the general `lele-syntax-rs` rules.
 
 ## How we use Bevy here
 
-### Plugin lifecycle methods stay inline (`LELE043`)
+### Plugin lifecycle methods stay inline (`mtds`, LELECORE009)
 
-Trait impl methods follow the same `atomic_delegates` placement as inherent ones (`LELECORE009`),
+Trait impl methods follow the same `mtds` placement as inherent ones (`LELECORE009`),
 except the methods listed in `[[lele.project.inline_trait_methods]]`. Every Bevy repo lists the
 `Plugin` lifecycle methods there, so `build` / `ready` / `finish` / `cleanup` are written in
 the trait impl, next to the plugin struct: the impl is the plugin's wiring manifest. Never
-delegate them, never forward them to an inherent `build_plugin` shell (`LELE043` rejects both).
+delegate them, never forward them to an inherent `build_plugin` shell (`mtds`, LELECORE009, rejects both).
 The trait impl co-locates with the type (`LELE042`).
 
 ```toml
@@ -64,7 +64,7 @@ method already starts with the trait name (`from_celsius.rs`, `visit_item_mod.rs
 
 `lib.rs` mounts the crate-root bodies folder with
 `#[path = "../mtds/mod.rs"] mod mtds;` (private, never re-exported — bodies are
-reached through their type's methods, never `methods::…`).
+reached through their type's methods, never `mtds::…`).
 
 ### Component / Resource / Message types
 

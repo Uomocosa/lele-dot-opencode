@@ -20,7 +20,7 @@ e2e_test_dirs = ["tests"]
 # cannot_use = ["tokio", "std::fs", "std::net", "std::time"]
 # require    = "honest"
 
-# [[lele.rules.lint.atomic_delegates.exempt]]
+# [[lele.rules.lint.mtds.exempt]]
 # crate  = "crates/my_no_macro_dep"
 # reason = "cannot depend on atomic-delegate-macros, so methods stay in plain impl blocks"
 

@@ -79,7 +79,7 @@ vocabulary/
   crate's name. Split by **domain** instead (`identity/`, `scope/`, `wire/`, `sync/`, `time/`,
   …), and keep contract traits in `contracts/`.
 - Domain folder names describe the role and **must not stutter** with the types inside
-  (LELE012 `no_stuttered_type` flags a type whose snake_case name starts with `<folder>_`):
+  (LELE012 `no_stutter` flags a type whose snake_case name starts with `<folder>_`):
   `identity/peer_id.rs`, not `peer/peer_id.rs`.
 - Domains mount **private** and every term is re-exported flat from `lib.rs`, so the one public
   path is `vocabulary::PeerId`. A term can change domain folder without breaking any caller.
@@ -96,7 +96,7 @@ vocabulary/
 - **Preludes are the exception.** `vocabulary::prelude` re-exports every public term, and a
   crate's own prelude may `pub use vocabulary::prelude::*;`.
 - `use vocabulary::prelude::*;` is allowed everywhere and needs no config: LELE016
-  (`domain_import`) only checks `crate::` paths. A crate that globs its OWN prelude
+  (`imports`) checks `crate::` paths, not this glob. A crate that globs its OWN prelude
   (`use crate::prelude::*;`) lists the folders in its `lele.toml`:
 
 ```toml
