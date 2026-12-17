@@ -14,7 +14,7 @@ SMART rarely.**
 | Model | Tier | Use for | How much | On rate limit / quota reached |
 |---|---|---|---|---|
 | FREE list (below), first one that answers | FREE_MODEL | research, read-only fan-out (also bulk reading that would flood the orchestrator: split it over several FREE workers), plans, fully specified edits | first choice, as much as possible | next model in the FREE list; only when EVERY FREE list model is limited/unavailable → EFFICIENT_MODEL and keep going (no stop); also on deprecated / unavailable / no reply — see below |
-| `opencode-go/hy4-flash` | EFFICIENT_MODEL | multi-file mechanical jobs, applying an approved plan, verify workers; everything FREE does while FREE is limited | often | **STOP**: tell the user the reset time |
+| `opencode-go/muse-ember-1.1` | EFFICIENT_MODEL | multi-file mechanical jobs, applying an approved plan, verify workers; everything FREE does while FREE is limited | often | **STOP**: tell the user the reset time |
 | `opencode-go/deepseek-v4.1-flash#low` | SMART_MODEL | the stuck-advisor (loop-core); settling a FREE fan-out that contradicts itself | rarely, about 1–2 per run | **STOP**: tell the user the reset time |
 | Claude Code `model: "haiku"`, `effort: "low"` | EFFICIENT_MODEL | claude-code-self-orchestrator runs only (FREE_MODEL → this) | as above | **STOP** |
 | Claude Code `model: "sonnet"`, `effort: "low"` | SMART_MODEL | claude-code-self-orchestrator runs only | rarely | **STOP** |
@@ -70,6 +70,8 @@ until 48 h have passed (see "Read the log first"). Every orchestrator must log i
 - An override that forbids a tier (orchestrator-core §0) also forbids the switch into it: stop.
 
 ## Model notes (dated; add a line when a run teaches you something)
+
+- muse-ember-1.1 paid (opencode-go, 2026-12-17): replaced hy4-flash as EFFICIENT_MODEL (user). Trial on verdigris-datalog P13: read-only plan 36s/$0.012 vs deepseek-v4.1-flash#low 217s/$0.029 on the same prompt (ember plan better: resolved a lint question with evidence). Edits J5 retry (repaired a 143-error tree left by iceman-free) 470s/$0.071, J6 398s/$0.056, J7 259s/$0.025, J8 253s/$0.031; all verified first try, no fix rounds. hy4-flash stays usable as a manual fallback. Details: `verdigris-datalog/.local-run/orchestrator/2026-12-12-datalog-line/plan.md`.
 
 - muse-ember-1.1-free (2026-12-13): new; both ids answer. Standard plan eval (2026-12-05 prompt): 28s, best answer so far (compiles, #[from] source, matches! asserts, loaded lele skills first, stayed in cwd); iceman-free took 179s same day. Only a short plan job measured: record step times on its first edit jobs. Details: `[R] Rust/.local-run/orchestrator/2026-12-13-ember-eval/`.
 
