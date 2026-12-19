@@ -71,10 +71,15 @@ report, look at the lines a report points to.
 
 ### Starting from an approved plan
 
-**Work until the whole plan is done.** Called without a task, the job is the plan approved in this conversation. You decide
-how many plan and edit agents it needs and start the next job when one ends; don't stop after a step to report or ask
-whether to go on. Ask the user only what is theirs to decide (`orchestrator-core` §4), with your recommendation, and go on
+**Work until the whole plan is done.** Called without a task, the job is the plan approved in this conversation (no
+plan yet: `delta-plan`). You decide how many plan and edit agents it needs and start the next job when one ends; don't stop
+after a step to report or ask whether to go on. Ask the user only what is theirs to decide (`orchestrator-core` §4), with your recommendation, and go on
 with every job that doesn't depend on the answer.
+
+**Keep a handover**, `<work dir>/handover.md`, at most 60 lines: done, running jobs with their thread ids, next jobs with
+their plan files, later jobs and what they wait for, decisions, questions, problems. Update it whenever a job starts or is
+merged. Context size is then no reason to stop: after a compaction, or in a new conversation, load this skill, read the
+handover and go on.
 
 1. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
    against the code and the sources; correct it; list what is wrong or missing". Small, clear parts skip this. Only
