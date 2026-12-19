@@ -56,14 +56,14 @@ Explain them as I may not be familiar with <area> or with the new structure of t
 ### `--edit`: orchestrate and edit
 Short on purpose: the orchestrator skill, ONE file to read, the user's limits. How to work is in the skills; don't repeat
 it here. The file is a handover of at most 60 lines (`handover.md` next to `plan.md`): per job its state, thread ids,
-report file and next step; order of the remaining jobs; decisions; questions. It points to files, it doesn't repeat them.
+report file and next step; order of the remaining jobs; decisions; questions; oddities of this job (e.g. files older than a rule change). It points to files, it doesn't repeat them.
 
 In a Delta slot:
 ```
 You are the orchestrator for "<slot>: <topic>". Load the delta-orchestrator skill, then continue from
 .local-run/orchestrator/<dir>/handover.md.
-<What is approved, and the push limit.> Open other files only when the next step needs them.
-Stop and ask me only when the skill says to, or if the approved plan has to change.
+<What is approved, and the push limit.>
+<The user's answers to the handover's questions.>
 ```
 
 Elsewhere:
