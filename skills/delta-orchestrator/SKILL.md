@@ -84,7 +84,8 @@ report, look at the lines a report points to.
 3. **Review**: a fresh review agent in a child OF THE JOB'S CHILD: it has the files, not the author's conversation. It
    checks the diff against the brief and the sources and re-runs tests and lint. Findings only.
 4. **Decide**: the orchestrator reads the review and the few lines that decide the rule or design, always those itself.
-   Wrong → one sharper retry by the edit agent, then ask the user.
+   Wrong → you decide the next round by `orchestrator-core` "Rounds" (progress, not a count). When a problem comes back
+   after a fix, the fresh view is a plan agent's job.
 5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
    Conflicts are solved here, never in the slot.
 6. **Merge and commit**: merge the child into the parent, check the result (`delta` §2, untracked folders), commit in the

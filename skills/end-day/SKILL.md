@@ -63,7 +63,7 @@ In a Delta slot:
 You are the orchestrator for "<slot>: <topic>". Load the delta-orchestrator skill, then continue from
 .local-run/orchestrator/<dir>/handover.md.
 <What is approved, and the push limit.> Open other files only when the next step needs them.
-Stop and ask me only if a retry fails again, or if the approved plan has to change.
+Stop and ask me only when the skill says to, or if the approved plan has to change.
 ```
 
 Elsewhere:

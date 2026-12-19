@@ -38,7 +38,7 @@ FREE as much as possible, EFFICIENT often, SMART rarely.
 - `--model <id>` (and `--effort`) forces an exact model for every launch.
 - Plain-language overrides mean the same as the flags. Record the resolved tiers (tier → model)
   at the top of the plan file and in the report.
-- An override that forbids a tier also forbids escalating to it: after the retry fails, stop
+- An override that forbids a tier also forbids escalating to it: when that tier stops making progress, stop
   and bring it to the user instead.
 
 ### Escalation on failure
@@ -55,7 +55,14 @@ When a worker fails (wrong result, stuck, or "blocked"), after the FIRST failure
    apart.
 3. The retry runs on EFFICIENT_MODEL (a FREE_MODEL failure moves up to it). SMART_MODEL is
    used only as the stuck-advisor (loop-core) or when the user asked for it.
-4. **If the retry fails too, stop and bring it to the user** with the evidence and options.
+4. **Rounds: judge progress, not a count.** The worker reports after every round and you decide what happens next.
+   Log one line per round: what was wrong, what changed.
+   - Nothing left that must be fixed → done.
+   - New problems, or fewer than before → another round with a sharper brief.
+   - The SAME problem is back after a fix → a fresh view first (step 1, or a read-only worker that finds out why),
+     then one more round.
+   - The same problem is back AGAIN → stop and bring it to the user, with the evidence and options.
+   - The fix would change what the user approved, or needs a stopgap that bends a domain rule → the user, at once.
    Never climb to a bigger model or a higher effort on your own.
 
 ## 1. Prepare
