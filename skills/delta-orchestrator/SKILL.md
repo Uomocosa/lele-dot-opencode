@@ -135,7 +135,9 @@ systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<slot
 - **Another round = join again** with the same `$C` and a new one-line prompt (about 10 s): files and conversation are
   there. The old Pi session file can't be resumed, its checkout is deleted on exit.
 - You can't steer a worker while it runs. Stop it with `systemctl --user stop <slot>-<job>`, then rejoin with the correction.
-- To look at a child's files yourself: `delta --json thread mount --owner look "$C"` (background), path in its output.
+- To look at a child's files yourself: the mount command never exits, so never run it in `$(...)` or a pipe. Start
+  `delta --json thread mount --owner look "$C" > $D/look-<job>.log` with `run_in_background`, then read the path from that
+  log. Stop it when you are done looking.
 - Build dir (agents that build only): seed it once from the slot's warm one with `cp -r --reflink=auto`. Memory cap,
   once per boot: `systemctl --user set-property --runtime agents.slice MemoryHigh=6G CPUWeight=1 IOWeight=1`
   (3G while the user is gaming, see `playing`).
