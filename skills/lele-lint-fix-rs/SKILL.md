@@ -1,6 +1,6 @@
 ---
 name: lele-lint-fix-rs
-description: Use when a Rust crate has lele-lint / lele-bevy-lint (LELE0xx / LELEBEVY0xx) errors to clear autonomously — loops one rule code at a time (structural first, cosmetic last), fixes every occurrence, rebuilds, re-lints, and hands back ONE clean, uncommitted change set; git is read-only. Behaviour-preserving only; never weakens rules or config. For user-approved refactor batches use refactor-workflow-rs instead.
+description: Use when a Rust crate has lele-lint / lele-bevy-lint (LELE0xx / LELEBEVY0xx) errors to clear autonomously — loops one rule code at a time (structural first, cosmetic last), fixes every occurrence, rebuilds, re-lints, and commits ONE clean change set of only its own files at the end; no destructive git. Behaviour-preserving only; never weakens rules or config. For user-approved refactor batches use refactor-workflow-rs instead.
 ---
 
 # lele lint fix (Rust)
@@ -77,7 +77,7 @@ ones below:
 7. Back to 1 — fixes cascade, never trust the previous list.
 
 ## Hard rules
-- **Git is read-only until Done.** Never run `git reset`, `git checkout`, `git restore`,
+- **No git writes until Done.** Never run `git reset`, `git checkout`, `git restore`,
   `git stash`, `git clean`, `git rm`, `git mv` or `git add` during the loop. The working tree
   holds other people's uncommitted work; reverting a file you "broke" destroys it. To undo your
   own edit, re-edit the file by hand.
@@ -100,7 +100,7 @@ ones below:
   code, file, message and what you tried.
 
 ## Done
-Run `just fmt`, `just clippy`, `just test` and the lint — all clean. Then do NOT commit:
-report to the user and let them commit (the tree contains other uncommitted work you must
-not sweep into your commit or lose). Report per-code counts fixed and the list of files you changed (rename-follow files
+Run `just fmt`, `just clippy`, `just test` and the lint — all clean. Then commit ONLY the files
+you changed (`git add <each path>`, never `git add -A`/`.`: the tree may hold other uncommitted work),
+one conventional commit, hooks on. Report the hash, per-code counts fixed and the list of files you changed (rename-follow files
 separately, with the old → new names).
