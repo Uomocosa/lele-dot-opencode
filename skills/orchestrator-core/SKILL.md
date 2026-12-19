@@ -109,9 +109,9 @@ The orchestrator splits the work; a worker never gets more than one job.
 
 ## 2. Write the brief
 
-A cheap model needs everything spelled out. Before writing it, **map the code yourself**: open
-the files you expect the task to touch and note paths, line numbers and the current shape of the
-code. Include:
+A cheap model needs everything spelled out. Before writing it, get a **map of the code**: paths, line
+numbers and the current shape of what the task touches. Don't read widely for it: take it from the approved
+plan or a read-only worker's report, and open only the lines that decide the design. Include:
 
 - **Repo + baseline**: absolute path, branch, HEAD hash, "clean".
 - **Goal**: one sentence, and what "done" looks like.

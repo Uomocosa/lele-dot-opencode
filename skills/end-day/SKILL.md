@@ -24,7 +24,7 @@ Append to the task's `plan.md` (shared work dir `<repo>/.local-run/orchestrator/
 ## STATUS at end of <YYYY-MM-DD> session
 - Done (pushed): <hash subject>, ...
 - Done (committed, NOT pushed): <hash subject>, ...  -> first thing tomorrow: push (runs just test-all)
-- In flight / uncommitted: <what, where, state>
+- In flight / uncommitted: <what, where, state, Delta thread id; assume a reboot, nothing stays running>
 - Next jobs in order: <job id: one line; brief file if ready>
 - Decisions waiting for the user: <question + options + recommendation>
 - Lessons: <brief/tool lessons from today>
@@ -39,21 +39,37 @@ from today's request (model tier, push policy) in it. Mention gaming mode only i
 
 ### `--plan` (default): plan first, no edits
 The next session reads, plans and shows code previews; it edits, commits, launches and pushes nothing
-until the user approves. Plain request, no orchestrator command:
+until the user approves. Plain request: no orchestrator skill, no job split, no worker setup (the user starts the
+orchestrator after approving the plan). Point it at `plan.md` only, and ask for ONE next step: finished but unchecked jobs
+go in the STATUS as work for the orchestrator, not in this prompt. Detailed previews only for work that can start now;
+later jobs get one line each and are planned when their turn comes, against the code as it is then.
 
 ```
 <repo> (<package name>): I would like to plan the next step of <topic>.
 Read .local-run/orchestrator/<dir>/plan.md first ("STATUS at end of <date> session").
 About: <the next step(s) from the plan, one or two lines, with decisions already taken>.
-Plan, no edits yet: show and propose code previews (before/after) of the next step, and the job split you would brief.
+Plan, no edits yet: show and propose code previews (before/after) of the next step only; one line per later job.
 <Pending one-line actions, e.g. "the push of <hash> can wait until I approve the plan".>
 Explain them as I may not be familiar with <area> or with the new structure of the code.
 ```
 
 ### `--edit`: orchestrate and edit
+Short on purpose: the orchestrator skill, ONE file to read, the user's limits. How to work is in the skills; don't repeat
+it here. The file is a handover of at most 60 lines (`handover.md` next to `plan.md`): per job its state, thread ids,
+report file and next step; order of the remaining jobs; decisions; questions. It points to files, it doesn't repeat them.
+
+In a Delta slot:
+```
+You are the orchestrator for "<slot>: <topic>". Load the delta-orchestrator skill, then continue from
+.local-run/orchestrator/<dir>/handover.md.
+<What is approved, and the push limit.> Open other files only when the next step needs them.
+Stop and ask me only if a retry fails again, or if the approved plan has to change.
+```
+
+Elsewhere:
 ```
 /opencode-orchestrator <repo> (<package name>): continue <topic>.
-Read .local-run/orchestrator/<dir>/plan.md first ("STATUS at end of <date> session").
+Read .local-run/orchestrator/<dir>/handover.md first.
 First: <the push or the first job, with its brief file>.
 Then: <next jobs in order, one job/commit each>.
 Only stop if you actually need my help; you and the workers may commit and push as you see fit.

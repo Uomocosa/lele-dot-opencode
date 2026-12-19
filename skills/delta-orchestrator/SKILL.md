@@ -1,0 +1,174 @@
+---
+name: delta-orchestrator
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (efficient model) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
+---
+
+# Delta orchestrator
+
+Load `orchestrator-core` and `delta` and follow them (role, brief, verify, decide, report), with the Delta specifics below
+instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Model ids: `model-roster`
+(workers = EFFICIENT_MODEL unless the user says otherwise).
+
+**Repo specifics live in the repo, not here.** Before the first brief, read the repo's
+`.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
+commands, full-suite command, brief rules (domain sources to quote, quote checkers, code placement),
+build notes. Below, `<repo>` = the slot folder prefix, `<int>` = the integration branch.
+
+## 1. The model (how Delta is meant to be used)
+
+- **Every effort runs in its own isolated copy.** Never run an effort in the shared repo folder: its gate and
+  land commit would pick up other efforts' half-done work.
+- **A git branch is the integration point** (`<int>`). Each effort lands on its own: rebase on `origin/<int>`,
+  full gate on that exact commit, push. There is no root/integration thread in Delta.
+- **Delta's app UI is not used.** Settings that only the desktop app can set (LLM providers, Claude Agent,
+  starting branch) were set once; everything else is CLI.
+
+## 2. Slots (`delta-orch`, permanent, started at login)
+
+| Command | What |
+|---|---|
+| `delta-orch status` | slots: mount, Remote Control, branch, HEAD |
+| `delta-orch start <name> [branch]` | new slot: Delta worktree from `origin/<branch>` mounted at `~/.local/share/delta-orch/<repo>-<name>`, lockfile copied, workspace trusted, Delta plugin registered, private auto-recording, Remote Control session |
+| `delta-orch stop <name>` | disable the slot; deletes the folder only if nothing is uncommitted or unpushed |
+
+- The user starts an orchestrator from the phone: claude.ai/code → New → folder `<repo>-<slot>`. Every
+  conversation there runs in that slot's folder and is recorded in Delta (one thread per conversation).
+- **One active effort per slot.** A second effort in parallel goes to another slot.
+- **Git hooks**: `delta-orch start` installs them (`just setup`) and warns if that failed; without them commits and
+  pushes are unchecked. At the start of an effort check `ls "$(git rev-parse --git-path hooks)/pre-push"`; missing →
+  `just setup` in the slot folder. Workers don't commit: no hooks there.
+- Start of every effort: `git status --porcelain` empty, then `git fetch origin <int> && git rebase origin/<int>`.
+- The slot's branch `orch/<slot>` is local only; landing pushes `HEAD:<int>`.
+- **First step of every orchestrator conversation:** name your Delta thread, from the slot folder:
+  `delta-orch title "<slot>: <effort>"`. Remote Control sessions send no title to Delta, so without this every
+  thread is "Recorded conversation". It appends a `session_info_update` as a separate producer (`delta-orch`);
+  never append records as `claude-code` yourself (that breaks the plugin's sequence).
+
+## 3. How the orchestrator works: the head, not the hands
+
+The orchestrator keeps the goal, splits the work, starts workers and decides. Workers read, plan, edit, test,
+review, resolve conflicts and land. Its own commands are few: create a child, start a worker, merge, read a
+report, look at the lines a report points to.
+
+- **Never read widely.** Need to know something about the code, the sources or an old job? Send a plan worker, or
+  ask the thread that knows (`delta thread ask --thread <id> "<question>"`, 10-30 s). Open only the exact lines a
+  report points to.
+- **Read decision pages, not details.** Every plan or review report starts as a page of at most 60 lines; the long part
+  is a separate `-details` file for the agent that does the job. Read with `head -60`, also when a worker wrote more. A
+  question the page leaves open goes to its author (`thread ask`), not to the details file. Briefs point to files; they
+  don't repeat them.
+- **Read only what the next step needs.** Waiting is not a reason to read ahead: a report for a job that can't start yet
+  stays unread until it can.
+- **Go idle while workers run.** Nothing to decide → end your turn. Each worker's wait (§4) wakes you when it exits. No
+  foreground wait loops.
+- **Plan agents: up to 6 at once.** They only read (code, skills, sources, past threads) and report or propose, with
+  code previews. No edits, no builds, no trial merges; Delta doesn't enforce that, so the brief says it. A check that
+  needs a build or a trial merge is an edit agent's job.
+- **Edit agents: up to 3 at once** (machine limit; reviewers that run tests and land workers count too).
+- **Parallel by default**; run a job alone only when it MOVES or RENAMES code other running jobs build on.
+
+### Starting from an approved plan
+
+1. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
+   against the code and the sources; correct it; list what is wrong or missing". Small, clear parts skip this. Only
+   parts whose job can start now: check a later part when its turn comes, against the code as it is then.
+2. Read their decision pages (not the details, not the code). A change to what the user approved goes back to the user; the rest is yours.
+3. One job = one concern (one feature / one fix), at most ~45 min of work. Start the edit agents.
+
+### The life of a job
+
+1. **Plan** (optional): a plan agent writes the plan file.
+2. **Edit**: a fresh edit agent implements the plan file, asking its author with
+   `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite) and
+   writes its report.
+3. **Review**: a fresh review agent in a child OF THE JOB'S CHILD: it has the files, not the author's conversation. It
+   checks the diff against the brief and the sources and re-runs tests and lint. Findings only.
+4. **Decide**: the orchestrator reads the review and the few lines that decide the rule or design, always those itself.
+   Wrong → one sharper retry by the edit agent, then ask the user.
+5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
+   Conflicts are solved here, never in the slot.
+6. **Merge and commit**: merge the child into the parent, check the result (`delta` §2, untracked folders), commit in the
+   slot (the hooks check it). A red hook goes back to the edit agent.
+
+Steps 5 and 6 run for ONE job at a time. If the parent moved after the refresh, refresh again. The slot then equals what
+the agent just tested, so the suite isn't repeated after the merge.
+
+### A push
+
+Merge often, push rarely: the push runs the full suite and is the slowest step. At a milestone (a finished group
+the user would recognise, or the end of the session) start one land worker in the slot folder: the §4 command without
+`/delta-join` and with `cd <slot folder>` in place of the start folder. It runs the repo's `land` skill, cleans up and
+reports. Nothing else touches that folder meanwhile. Red → nothing is pushed; it names the job responsible and the
+orchestrator starts a fix job.
+
+## 4. Starting a worker
+
+Workers are background commands: no tmux, no launch scripts. Delta keeps every conversation and file, so a reboot or
+a crash only means starting the worker again.
+
+```bash
+P=<parent thread id>   # this session's thread: newest streaming in `delta --json thread list`
+C=$(delta --json thread create --source delta-orch --external-id "<slot>-<job>-$(date +%s)" --parent "$P" \
+      --name "<slot>/<job>" --isolated-worktrees | python3 -c 'import json,sys;print(json.load(sys.stdin)["thread_id"])')
+[ -n "$C" ] || { echo "no thread id"; exit 1; }
+D=<absolute work dir>
+systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<slot>-<job> --slice=agents.slice \
+  -p CPUWeight=1 -p IOWeight=1 -p Nice=19 -p IOSchedulingClass=idle \
+  -p StandardOutput=file:$D/<job>.out -p StandardError=file:$D/<job>.err \
+  --setenv=CARGO_TARGET_DIR=$HOME/.cache/cargo-target/<repo>-<slot>-<job> \
+  bash -c 'export PATH="$HOME/.local/share/fnm:$HOME/.local/bin:$PATH"; eval "$(fnm env)"; . ~/.profile >/dev/null 2>&1
+    mkdir -p ~/.cache/pi-start && cd ~/.cache/pi-start && exec pi -p --approve --model "$0" "$@" </dev/null' \
+  <EFFICIENT_MODEL> "/delta-join $C" "<slot>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. Read and do <brief file>"
+```
+
+- Run it with the Bash tool's `run_in_background` and the maximum timeout. You are told when the worker exits, with or
+  without a report, also when you are idle.
+- **Several workers at once**: don't write the command out per worker. Start them all in one foreground loop over the job
+  names, without `--wait`; then one short background command per worker, so each wakes you on its own:
+  `while systemctl --user is-active -q <slot>-<job>; do sleep 5; done; tail -5 $D/<job>.out $D/<job>.err; ls -la <report>`.
+- If the wait times out first, the worker keeps running: wait again on
+  `systemctl --user is-active <slot>-<job>`.
+- **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
+  the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
+- **Another round = join again** with the same `$C` and a new one-line prompt (about 10 s): files and conversation are
+  there. The old Pi session file can't be resumed, its checkout is deleted on exit.
+- You can't steer a worker while it runs. Stop it with `systemctl --user stop <slot>-<job>`, then rejoin with the correction.
+- To look at a child's files yourself: `delta --json thread mount --owner look "$C"` (background), path in its output.
+- Build dir (agents that build only): seed it once from the slot's warm one with `cp -r --reflink=auto`. Memory cap,
+  once per boot: `systemctl --user set-property --runtime agents.slice MemoryHigh=6G CPUWeight=1 IOWeight=1`
+  (3G while the user is gaming, see `playing`).
+- A child merges only into its own parent, but that conversation needn't be running: children of an ended session
+  merge with `--into <their old parent>` (tested after a reboot, 2026-12-19). Its files are the slot's folder.
+
+## 5. The brief
+
+Write it with the Write tool, one file per job; never with a shell heredoc or a generator script (unescaped backticks
+once ran a whole test suite and pasted 300 KB into a brief).
+
+- Load `delta-worker`. Goal in one sentence, and what "done" looks like.
+- The plan file and the thread to ask about it. The plan file wins over what `thread ask` answers.
+- WHERE the code goes (the owning file / module), not only what may be edited.
+- The source text that decides the behaviour (spec, rules document), quoted: a plan agent collects it, you check the
+  deciding sentence. "No other citations": workers invent quotes.
+- "If the baseline doesn't build, stop and ask."
+- "Before changing production code on a red test, check the test's own setup." Filtered tests while iterating, the full
+  fast suite once before hand-back, no pipes on build tools, the same failing test at most 3 runs.
+- Absolute path of the report file (and, for plan and review jobs, of its `-details` file). Plus the repo's brief rules from `delta-repo-notes`.
+
+## 6. Pitfalls (Delta's own: `delta` §3)
+
+- **Preferences live in skills, not in memory**: each slot has its own empty memory. A lasting preference the user
+  states goes into the skill it belongs to (propose the edit).
+- Project-scope Claude plugin installs are per folder path; auto-recording needs `.delta/settings.json`
+  (private mode) in the copy; Remote Control needs workspace trust. `delta-orch` handles all three.
+- Pushing skill or config commits to `<int>` while a slot is landing forces it to rebase and re-gate.
+
+### Standing preferences (for every slot)
+
+- A plan or design talk is read-only: no edits, no new branches. Throwaway trial merges and checks in a temporary
+  folder are fine; delete them afterwards.
+- Show code previews (before/after) when proposing a change, and code snippets when reporting one.
+- Domain-rule questions are never the user's: settle them from the source. Mirror the source's structure; a stopgap
+  is told to the user first.
+- No new CLI flags, commands, binaries or recipes without asking. No AI attribution in commits.
+- Extend an existing test before adding a new one; see it red first.
