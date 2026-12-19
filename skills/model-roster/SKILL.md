@@ -16,7 +16,7 @@ The orchestrator itself does the judging; there is no "smart" worker tier (user,
 | Worker runs in | Tiers, in order |
 |---|---|
 | opencode | FREE_MODEL → EFFICIENT_MODEL → BACKUP_MODEL |
-| Pi (Delta workers) | EFFICIENT_MODEL → BACKUP_MODEL. Never FREE: the provider refuses `opencode/…-free` ids in Pi |
+| Pi (Delta workers) | plan and other read-only jobs: FREE_MODEL → EFFICIENT_MODEL → BACKUP_MODEL; edit, review and land jobs: EFFICIENT_MODEL → BACKUP_MODEL |
 | Claude Code (claude-code-self-orchestrator) | the `haiku` row only |
 
 | Model | Tier | Use for | How much | On rate limit / quota reached |
@@ -28,17 +28,21 @@ The orchestrator itself does the judging; there is no "smart" worker tier (user,
 
 ### FREE list (in order)
 
-| # | Model | Allowed jobs |
-|---|---|---|
-| 1 | `opencode/muse-ember-1.1-free` | all FREE jobs (user 2026-12-13: use it for all jobs while it answers); edit jobs get an extra-careful diff review until it has a few verified edit jobs |
-| 2 | `opencode/hy4-flash-free` | all FREE jobs |
-| 3 | `opencode/subq-savant-1.4-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
-| 4 | `opencode/iceman-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
-| 5 | `opencode-go/iceman-contributor-free` | read-only / plans; confirm it is billed $0 first |
+`opencode/…` free models work only in opencode (provider rule: other programs get "Free usage limit reached. Free models work in
+OpenCode"; don't probe them in Pi, don't log that as `limited`). `opencode-go/…` ones belong to the Go subscription and work in both.
+
+| # | Model | Works in | Allowed jobs |
+|---|---|---|---|
+| 1 | `opencode/muse-ember-1.1-free` | opencode | all FREE jobs (user 2026-12-13: use it for all jobs while it answers); edit jobs get an extra-careful diff review until it has a few verified edit jobs |
+| 2 | `opencode/hy4-flash-free` | opencode | all FREE jobs |
+| 3 | `opencode/subq-savant-1.4-free` | opencode | all FREE jobs; an edit job here gets an extra-careful diff review |
+| 4 | `opencode/iceman-free` | opencode | all FREE jobs; an edit job here gets an extra-careful diff review |
+| 5 | `opencode-go/subq-savant-1.4-free` | Pi, opencode | read-only / plans, until it has a few verified jobs |
+| 6 | `opencode-go/beam-contributor` | Pi, opencode | read-only / plans, until it has a few verified jobs |
 
 Do not use: `nemotron-3.5-lightning-free` (crawled ~ and tried writing outside the repo),
 `flint-40b-free` (non-compiling previews), `tidepool-alpha-free`, `tinsel-alpha-free` (unavailable),
-`opencode-go/muse-ember-1.1-free` (deprecated 2026-12-19).
+`opencode-go/muse-ember-1.1-free` (deprecated 2026-12-19), `opencode-go/iceman-contributor-free` (fails on tool use, 2026-12-19).
 
 **Read the log first:** before probing, read the limits log (below). A model with a `limited`
 line in the **last 7 days** is still limited: do NOT probe or use it, and append
@@ -50,8 +54,9 @@ when the message mentions the workspace) does NOT prove the other FREE models ar
 that model as `limited`; every other FREE list model without a `limited` line in the last 7 days is
 still a candidate, and you probe it before giving up on FREE.
 
-**Pick once per run:** probe every remaining list model in parallel
-(opencode: `timeout 90 opencode run -m <model> "reply OK" < /dev/null 2>&1`) and use the **lowest-numbered**
+**Pick once per run:** probe every remaining list model that works in the worker's program, in parallel
+(opencode: `timeout 90 opencode run -m <model> "reply OK" < /dev/null 2>&1`; Pi, from an empty folder:
+`timeout 90 pi -p --approve --model <model> "reply OK" < /dev/null 2>&1`) and use the **lowest-numbered**
 one that answers and is allowed for the job. "Free usage limit reached" = rate-limited. Re-pick
 only when the chosen model fails mid-run. Every probe result and every mid-run limit is appended
 to the limits log (below).
@@ -80,7 +85,7 @@ until 7 days have passed (see "Read the log first"). Every orchestrator must log
 ## Model notes (dated; add a line when a run teaches you something)
 
 - SMART tier removed, hy4-flash added as BACKUP_MODEL (user, 2026-12-19). deepseek-v4.1-flash#low cost about twice as much as ember and planned worse (2026-12-17 note). hy4-flash in Pi: one small read-and-write test passed, 13 s; no real job there yet.
-- Free models in Pi (2026-12-19): `opencode/iceman-free` refused ("Free models work in OpenCode") while it answered in opencode at the same moment; `opencode-go/iceman-contributor-free` worked once and timed out once.
+- Free models in Pi (2026-12-19): `opencode/iceman-free` refused ("Free models work in OpenCode") while it answered in opencode at the same moment; that is the provider's rule (opencode.ai/docs/zen). Free Go models, small read-and-write task, 2 runs each in Pi and in opencode: subq-savant-1.4-free and beam-contributor 4 of 4 right in 3-7 s; iceman-contributor-free 0 of 4 (Pi: no answer in 55 s, opencode: protocol error). In an earlier pair of Pi runs beam spelled one word wrong. No real job yet: check step times, savant was throttled on its `opencode/` id.
 
 - muse-ember-1.1 paid (opencode-go, 2026-12-17): replaced hy4-flash as EFFICIENT_MODEL (user). Trial on verdigris-datalog P13: read-only plan 36s/$0.012 vs deepseek-v4.1-flash#low 217s/$0.029 on the same prompt (ember plan better: resolved a lint question with evidence). Edits J5 retry (repaired a 143-error tree left by iceman-free) 470s/$0.071, J6 398s/$0.056, J7 259s/$0.025, J8 253s/$0.031; all verified first try, no fix rounds. hy4-flash stays usable as a manual fallback. Details: `verdigris-datalog/.local-run/orchestrator/2026-12-12-datalog-line/plan.md`.
 

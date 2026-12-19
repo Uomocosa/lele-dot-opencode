@@ -1,13 +1,13 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (efficient model) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (free model for plans, efficient for the rest) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
 ---
 
 # Delta orchestrator
 
 Load `orchestrator-core` and `delta` and follow them (role, brief, verify, decide, report), with the Delta specifics below
 instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Models:
-`model-roster`, row "Pi": EFFICIENT_MODEL, else BACKUP_MODEL; never FREE.
+`model-roster`, row "Pi": plan agents FREE_MODEL first; edit, review and land agents EFFICIENT_MODEL.
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate

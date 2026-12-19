@@ -22,7 +22,7 @@ HOW a worker is launched, resumed and read is in the calling skill (`opencode-or
 Every orchestrator skill names a tier (FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL), never a
 model id. **Load `model-roster`**: it is the only place model ids live, and each model's row
 says what to use it for, how much, and what to do on a rate limit or quota. The user's wish:
-FREE as much as possible (opencode workers only), EFFICIENT often.
+FREE as much as possible, EFFICIENT often.
 
 - Decide before every launch. Write the tier and a one-line reason in the plan file.
 - A step that mixes both: a read-only worker writes the plan, an editing worker applies it.
