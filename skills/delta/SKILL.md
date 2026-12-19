@@ -16,7 +16,7 @@ may be missing).
 - A **child** thread (`thread create --parent P --isolated-worktrees`) gets its own copy forked from its parent.
   Parent and child merge FILES both ways; conversations are never merged.
 - **Agent Blame**: every recorded edit is linked line → tool call → conversation, and survives a merge into the
-  parent (new untracked folders copied by hand become git-only).
+  parent.
 - Delta does not replace git: after merging, commit and push as usual.
 
 ## 2. Recipes
