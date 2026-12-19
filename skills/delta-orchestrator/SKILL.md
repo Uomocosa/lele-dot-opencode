@@ -148,6 +148,7 @@ Write it with the Write tool, one file per job; never with a shell heredoc or a 
 once ran a whole test suite and pasted 300 KB into a brief).
 
 - Load `delta-worker`. Goal in one sentence, and what "done" looks like.
+- Don't copy skill rules into a brief; name the skill. A copied rule hides that the skill isn't working.
 - The plan file and the thread to ask about it. The plan file wins over what `thread ask` answers.
 - WHERE the code goes (the owning file / module), not only what may be edited.
 - The source text that decides the behaviour (spec, rules document), quoted: a plan agent collects it, you check the

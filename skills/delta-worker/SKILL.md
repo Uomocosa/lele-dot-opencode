@@ -37,6 +37,7 @@ Load `delta` for what Delta is. You work in ONE isolated child checkout; the orc
   what you propose, in TWO files: the report (at most 60 lines: verdict, what must change and why, decisions needed,
   open questions, at most one short snippet per finding) and `<report name>-details.md` (the full job plan or findings,
   long previews, tables) for the agent that does the job. Check the report with `wc -l` before you end. A reviewer judges the diff against the brief and its sources, not against the author's report.
+  Tag each finding about how the code is written: `[rule broken: <skill>]`, `[rule unclear: <skill>]` or `[no rule]`.
 - **After a refresh** (the orchestrator tells you it merged the parent into your child): find every conflict
   marker (`grep -rln '^<<<<<<<' .`), resolve each keeping both sides' intent, re-run all the checks above,
   update the report.
