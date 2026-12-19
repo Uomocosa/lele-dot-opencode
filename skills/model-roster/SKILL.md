@@ -24,14 +24,14 @@ SMART rarely.**
 | # | Model | Allowed jobs |
 |---|---|---|
 | 1 | `opencode/muse-ember-1.1-free` | all FREE jobs (user 2026-12-13: use it for all jobs while it answers); edit jobs get an extra-careful diff review until it has a few verified edit jobs |
-| 2 | `opencode-go/muse-ember-1.1-free` | same model via opencode-go; use when #1 is limited; confirm it is billed $0 first |
-| 3 | `opencode/hy4-flash-free` | all FREE jobs |
-| 4 | `opencode/subq-savant-1.4-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
-| 5 | `opencode/iceman-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
-| 6 | `opencode-go/iceman-contributor-free` | read-only / plans; confirm it is billed $0 first |
+| 2 | `opencode/hy4-flash-free` | all FREE jobs |
+| 3 | `opencode/subq-savant-1.4-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
+| 4 | `opencode/iceman-free` | all FREE jobs; an edit job here gets an extra-careful diff review |
+| 5 | `opencode-go/iceman-contributor-free` | read-only / plans; confirm it is billed $0 first |
 
 Do not use: `nemotron-3.5-lightning-free` (crawled ~ and tried writing outside the repo),
-`flint-40b-free` (non-compiling previews), `tidepool-alpha-free`, `tinsel-alpha-free` (unavailable).
+`flint-40b-free` (non-compiling previews), `tidepool-alpha-free`, `tinsel-alpha-free` (unavailable),
+`opencode-go/muse-ember-1.1-free` (deprecated 2026-12-19).
 
 **Read the log first:** before probing, read the limits log (below). A model with a `limited`
 line in the **last 7 days** is still limited: do NOT probe or use it, and append
