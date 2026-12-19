@@ -39,8 +39,8 @@ build notes. Below, `<repo>` = the slot folder prefix, `<int>` = the integration
   `just setup` in the slot folder. Workers don't commit: no hooks there.
 - Start of every effort: `git status --porcelain` empty, then `git fetch origin <int> && git rebase origin/<int>`.
 - The slot's branch `orch/<slot>` is local only; landing pushes `HEAD:<int>`.
-- **First step of every orchestrator conversation:** name your Delta thread, from the slot folder:
-  `delta-orch title "<slot>: <effort>"`. Remote Control sessions send no title to Delta, so without this every
+- **First step of every orchestrator conversation:** name your Delta thread (fails outside the slot folder):
+  `cd <slot folder> && delta-orch title "<slot>: <effort>"`. Remote Control sessions send no title to Delta, so without this every
   thread is "Recorded conversation". It appends a `session_info_update` as a separate producer (`delta-orch`);
   never append records as `claude-code` yourself (that breaks the plugin's sequence).
 
@@ -57,8 +57,9 @@ report, look at the lines a report points to.
   is a separate `-details` file for the agent that does the job. Read with `head -60`, also when a worker wrote more. A
   question the page leaves open goes to its author (`thread ask`), not to the details file. Briefs point to files; they
   don't repeat them.
-- **Read only what the next step needs.** Waiting is not a reason to read ahead: a report for a job that can't start yet
-  stays unread until it can.
+- **Read only what the next step needs.** Start with the handover. Of a plan, read only the sections of jobs that can
+  start now (`grep -n '^#'`, then those lines). Files written for agents (rule files, briefs) are passed by path: open one
+  only to change it. An edit report goes to the reviewer; you read the review. Waiting is not a reason to read ahead.
 - **Go idle while workers run.** Nothing to decide → end your turn. Each worker's wait (§4) wakes you when it exits. No
   foreground wait loops.
 - **Plan agents: up to 6 at once.** They only read (code, skills, sources, past threads) and report or propose, with
@@ -126,7 +127,7 @@ systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<slot
   without a report, also when you are idle.
 - **Several workers at once**: don't write the command out per worker. Start them all in one foreground loop over the job
   names, without `--wait`; then one short background command per worker, so each wakes you on its own:
-  `while systemctl --user is-active -q <slot>-<job>; do sleep 5; done; tail -5 $D/<job>.out $D/<job>.err; ls -la <report>`.
+  `while systemctl --user is-active -q <slot>-<job>; do sleep 5; done; tail -n 5 $D/<job>.out $D/<job>.err; ls -la <report>`.
 - If the wait times out first, the worker keeps running: wait again on
   `systemctl --user is-active <slot>-<job>`.
 - **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
