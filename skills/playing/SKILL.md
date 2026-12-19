@@ -12,7 +12,7 @@ switches between two modes. Workers do not need to be told: CPU and disk priorit
 Scripts (in this skill's `scripts/`):
 - `agents-low-priority.sh [MEM]`: opencode's background service (where every worker build runs) gets
   nice 19 + idle IO and is placed in the user scope `agents.scope` (CPUWeight 1, IOWeight 1, MemoryHigh MEM).
-  Idempotent. MEM defaults to 3G.
+  Also sets MEM on `agents.slice`, where Delta workers run. Idempotent. MEM defaults to 3G.
 - `watch-pressure.sh <log> [threshold]`: logs memory pressure every 30 s; exits with an ALERT above the
   threshold (default 30).
 
