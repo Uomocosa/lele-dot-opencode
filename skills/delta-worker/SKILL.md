@@ -28,7 +28,8 @@ Load `delta` for what Delta is. You work in ONE isolated child checkout; the orc
   `delta thread ask --thread <id> "<question>"`. The plan file wins over the answer. If the plan is wrong, say so in
   the report with the evidence; don't silently do something else.
 - **Hand-back = write the report file** the brief names (absolute path, outside your checkout), then end your turn.
-  Always write it, also when you stop early. One page:
+  Always write it, also when you stop early. At most 60 lines (`wc -l`); rule tables, red lines and long output go in
+  `<report name>-details.md`:
   - what changed, with a short code snippet (before/after) of each change that matters, and its `file:line`;
   - for each requirement in the brief: the code and the test that cover it, or "not covered" and why;
   - tests and checks run, with results; anything you could not do; open questions.

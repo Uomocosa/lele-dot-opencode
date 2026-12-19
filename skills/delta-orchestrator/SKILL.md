@@ -78,7 +78,8 @@ report, look at the lines a report points to.
 
 ### The life of a job
 
-1. **Plan** (optional): a plan agent writes the plan file.
+1. **Plan** (optional): a plan agent writes the plan file and a draft of the edit brief (§5). You read the decision page and
+   the draft, settle the open choices and correct the draft; you don't need the long plan for that.
 2. **Edit**: a fresh edit agent implements the plan file, asking its author with
    `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite) and
    writes its report.
