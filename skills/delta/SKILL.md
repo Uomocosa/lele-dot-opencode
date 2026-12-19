@@ -38,7 +38,7 @@ pi -p --approve --model <id> "/delta-join $C" "<prompt>" </dev/null   # worker w
 
 **What a merge carries** (tested 2026-12-18, throwaway repo, child forked from a parent with no new commits):
 the child's git COMMITS (parent HEAD moved to the child's commit; result `"kept_destination_git_state": false`),
-its uncommitted edits, and its new untracked files. The parent checkout updates a few seconds AFTER the command
+its uncommitted edits, and its new untracked files (a new folder only after `delta add`, §3). The parent checkout updates a few seconds AFTER the command
 returns: wait ~10 s before reading it.
 If the PARENT gained its own commits since the fork (the usual case after a landing), the parent keeps its git
 history and the child's commits arrive only as uncommitted file changes (commit messages lost). So in a
@@ -58,7 +58,9 @@ markers (resolve every one). An EMPTY `worktrees` means the setup is wrong (not 
 - `thread ask` answers from a transcript, it doesn't talk to the agent. To question the agent itself, rejoin its thread.
 - Merge only works between a thread and its DIRECT parent/child. The parent's conversation may have ended (tested after
   a reboot, 2026-12-19): merge `--into` the old parent.
-- `thread merge` does not bring new untracked directories: diff the file lists and copy them in.
+- **A new folder needs `delta add <folder>`**, run in the mounted checkout: Delta leaves it out until Git or Delta tracks a
+  file in it, so build output isn't copied. Files created in it later sync by themselves; every new subfolder needs its
+  own. It is not `git add`: Git's index stays untouched.
 - `thread fork --subthread` forks a CONVERSATION (copies the transcript): never use it for workers.
 - Standalone `delta worktree create` copies can't merge into each other.
 - Delta refuses to mount inside another mount.

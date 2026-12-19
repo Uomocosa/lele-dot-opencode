@@ -90,7 +90,7 @@ report, look at the lines a report points to.
    after a fix, the fresh view is a plan agent's job.
 5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
    Conflicts are solved here, never in the slot.
-6. **Merge and commit**: merge the child into the parent, check the result (`delta` §2, untracked folders), commit in the
+6. **Merge and commit**: merge the child into the parent, check the result (`delta` §2), commit in the
    slot (the hooks check it). A red hook goes back to the edit agent.
 
 Steps 5 and 6 run for ONE job at a time. If the parent moved after the refresh, refresh again. The slot then equals what

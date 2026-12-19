@@ -11,6 +11,9 @@ description: Use when you are a worker in a Delta child thread (an orchestrator 
 Load `delta` for what Delta is. You work in ONE isolated child checkout; the orchestrator merges your files back.
 
 - **Stay in your checkout.** Never edit files outside it, never `cd` into the parent or other workers' copies.
+- **Made a new folder? Run `delta add <folder>` right away**, once it holds a file. Otherwise Delta leaves it out and it is
+  gone when you exit. New files in existing folders and edits sync by themselves. It is not `git add`: it stages nothing,
+  and you still don't commit.
 - **Do not commit, push, rebase or merge.** The orchestrator merges and lands. Never run `delta thread merge`.
 - **Read the whole brief first.** It names the job, where the code goes, the sources to quote, the checks to run
   and the report file. If the baseline doesn't build, stop and write that in the report.
