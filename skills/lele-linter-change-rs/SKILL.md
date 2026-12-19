@@ -15,9 +15,8 @@ work, run the fleet check and hand out gate permits.
   it for HOW to brief, launch, resume (`SendMessage` / opencode resume) and verify workers.
   This skill only says WHAT the steps are. Both setups support resuming a worker later, and
   permits depend on that. Model tier (orchestrator-core §0, model-roster): the linter change follows a
-  decided plan, so EFFICIENT_MODEL by default; a linter worker that has to diagnose a false
-  positive, and the fleet fix workers, are SMART_MODEL when the fix needs judgement and
-  EFFICIENT_MODEL when it is a mechanical rule fix.
+  decided plan, so EFFICIENT_MODEL, also for the fleet fix workers. A fix that needs judgement:
+  you decide it and brief the decision.
 - **Plan** = the rest of the arguments (text, or a path to a plan file). The design is
   already decided: never redesign it. A decision the plan leaves open → ask the user before
   step 1. A decision that follows directly from the plan (e.g. a macro argument the naming

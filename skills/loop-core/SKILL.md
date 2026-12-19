@@ -28,7 +28,7 @@ model-roster. This file says how a loop runs. A loop skill supplies only:
 | verify fast / full | the editing worker / the orchestrator (orchestrator-core §1b, §3) | - |
 | commit, push | on the current branch only | - |
 | journal | orchestrator, after every item | - |
-| advise | one read-only worker, ONLY before a STUCK stop (below) | SMART_MODEL |
+| advise | one read-only worker, ONLY before a STUCK stop (below) | BACKUP_MODEL |
 | stop | orchestrator, on a stop condition | - |
 
 The orchestrator is the most expensive model in the loop: it maps, briefs, checks and decides.
@@ -69,8 +69,7 @@ Park only choices that reach beyond the item: lint/tool config, repo rules (AGEN
 skills), public API other items rely on, reverting work, or a conflict with something the user
 said.
 
-Escalation inside an item follows orchestrator-core "Escalation on failure", with one change:
-the retry runs on EFFICIENT_MODEL with a sharper brief, not on SMART_MODEL.
+Escalation inside an item follows orchestrator-core "Escalation on failure".
 
 ## Run length
 
@@ -94,7 +93,7 @@ pre-push hook runs the full suite, so a push is the full gate; do not also run i
   reverting the culprit commit did not fix it. Before stopping:
   1. Write `stuck.md` in the work dir (≤ 60 lines): the goal, each attempt, the exact errors,
      your ranked hypotheses, what you already ruled out.
-  2. Ask ONE SMART_MODEL worker, read-only, to read `stuck.md` (and the cited files) and answer
+  2. Ask ONE BACKUP_MODEL worker, read-only, to read `stuck.md` (and the cited files) and answer
      with one concrete experiment or "no idea".
   3. A concrete experiment → one more try with it. Otherwise, or if it fails → stop and wait
      for the user.

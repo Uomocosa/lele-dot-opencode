@@ -1,13 +1,13 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (free model first, else efficient) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (efficient model) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
 ---
 
 # Delta orchestrator
 
 Load `orchestrator-core` and `delta` and follow them (role, brief, verify, decide, report), with the Delta specifics below
-instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Models: pick
-per job by `model-roster`: the first FREE model that works in Pi and is allowed for that job, else EFFICIENT_MODEL.
+instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Models:
+`model-roster`, row "Pi": EFFICIENT_MODEL, else BACKUP_MODEL; never FREE.
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
@@ -92,7 +92,7 @@ with every job that doesn't depend on the answer.
    checks the diff against the brief and the sources and re-runs tests and lint. Findings only.
 4. **Decide**: the orchestrator reads the review and the few lines that decide the rule or design, always those itself.
    Wrong → you decide the next round by `orchestrator-core` "Rounds" (progress, not a count). When a problem comes back
-   after a fix, the fresh view is a plan agent's job.
+   after a fix, the fresh view is a plan agent's job, on BACKUP_MODEL.
 5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
    Conflicts are solved here, never in the slot.
 6. **Merge and commit**: merge the child into the parent, check the result (`delta` §2), commit in the

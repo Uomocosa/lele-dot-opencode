@@ -1,6 +1,6 @@
 ---
 name: orchestrator-core
-description: Shared rules for every orchestrator skill (opencode-orchestrator, claude-code-self-orchestrator) — the orchestrator role, the FREE_MODEL / EFFICIENT_MODEL / SMART_MODEL tiers (model ids live in model-roster), briefing, verifying, deciding, quota and reporting. Loaded by those skills; not invoked on its own.
+description: Shared rules for every orchestrator skill (opencode-orchestrator, claude-code-self-orchestrator) — the orchestrator role, the FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL tiers (model ids live in model-roster), briefing, verifying, deciding, quota and reporting. Loaded by those skills; not invoked on its own.
 ---
 
 # How an orchestrator behaves
@@ -19,20 +19,18 @@ HOW a worker is launched, resumed and read is in the calling skill (`opencode-or
 
 ## 0. Model tiers
 
-Every orchestrator skill names a tier (FREE_MODEL / EFFICIENT_MODEL / SMART_MODEL), never a
+Every orchestrator skill names a tier (FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL), never a
 model id. **Load `model-roster`**: it is the only place model ids live, and each model's row
 says what to use it for, how much, and what to do on a rate limit or quota. The user's wish:
-FREE as much as possible, EFFICIENT often, SMART rarely.
-
-(Old names: SmartWorker = SMART_MODEL worker, EfficientWorker = EFFICIENT_MODEL worker.)
+FREE as much as possible (opencode workers only), EFFICIENT often.
 
 - Decide before every launch. Write the tier and a one-line reason in the plan file.
 - A step that mixes both: a read-only worker writes the plan, an editing worker applies it.
 
 ### Overrides in the request (strip them from the task text)
 
-- `--free <id>` / `--efficient <id>` / `--smart <id>`: replace that tier's model for this run.
-- `--worker free|efficient|smart` or "use only efficient models": every launch uses that tier.
+- `--free <id>` / `--efficient <id>`: replace that tier's model for this run.
+- `--worker free|efficient` or "use only efficient models": every launch uses that tier.
 - `<phase>=<tier>` (e.g. `implement=free`, "implement with free or efficient workers"): limits
   one phase to those tiers.
 - `--model <id>` (and `--effort`) forces an exact model for every launch.
@@ -53,13 +51,12 @@ When a worker fails (wrong result, stuck, or "blocked"), after the FIRST failure
    wrong; a better model with the same framing fails more expensively.
 2. **The retry gets a sharper brief**: the hypotheses and the one experiment that tells them
    apart.
-3. The retry runs on EFFICIENT_MODEL (a FREE_MODEL failure moves up to it). SMART_MODEL is
-   used only as the stuck-advisor (loop-core) or when the user asked for it.
+3. The retry runs on EFFICIENT_MODEL (a FREE_MODEL failure moves up to it).
 4. **Rounds: judge progress, not a count.** The worker reports after every round and you decide what happens next.
    Log one line per round: what was wrong, what changed.
    - Nothing left that must be fixed → done.
    - New problems, or fewer than before → another round with a sharper brief.
-   - The SAME problem is back after a fix → a fresh view first (step 1, or a read-only worker that finds out why),
+   - The SAME problem is back after a fix → a fresh view first (step 1, or a read-only BACKUP_MODEL worker that finds out why: another model sees other things),
      then one more round.
    - The same problem is back AGAIN → stop and bring it to the user, with the evidence and options.
    - The fix would change what the user approved, or needs a stopgap that bends a domain rule → the user, at once.
