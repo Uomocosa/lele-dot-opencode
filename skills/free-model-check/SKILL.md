@@ -11,7 +11,7 @@ Model ids live only in `model-roster`; this skill reads it and proposes edits to
 Paths:
 - `OC=~/.opencode/bin/opencode` (not on the Bash tool's PATH).
 - `RUST="/home/uomocosa/Syncthing/[R] Rust"`; limits log `$RUST/.local-run/model-limits.log`
-  (format and 48 h rule: `model-roster`).
+  (format and 7-day rule: `model-roster`).
 - Run folder `D=$RUST/.local-run/orchestrator/<YYYY-MM-DD>-free-model-eval/` (new each day; add `-2` if it exists).
 
 ## 1. List
@@ -24,7 +24,7 @@ The same model under two providers (`opencode/x-free`, `opencode-go/x-free`) is 
 
 ## 2. Probe
 
-Read the limits log first: skip ids with a `limited` line in the last 48 h (log `skipped`).
+Read the limits log first: skip ids with a `limited` line in the last 7 days (log `skipped`).
 Probe the rest in parallel, from an empty folder `$D/cwd`:
 
 ```bash

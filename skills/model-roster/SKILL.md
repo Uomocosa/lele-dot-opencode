@@ -34,17 +34,23 @@ Do not use: `nemotron-3.5-lightning-free` (crawled ~ and tried writing outside t
 `flint-40b-free` (non-compiling previews), `tidepool-alpha-free`, `tinsel-alpha-free` (unavailable).
 
 **Read the log first:** before probing, read the limits log (below). A model with a `limited`
-line in the **last 48 hours** is still limited: do NOT probe or use it, and append
-`<ts>\t<model>\tskipped\tlimited <ts of that line>` instead. Probe it again once 48 h have passed
+line in the **last 7 days** is still limited: do NOT probe or use it, and append
+`<ts>\t<model>\tskipped\tlimited <ts of that line>` instead. Probe it again once 7 days have passed
 since its latest `limited` line.
+
+**Probe with the program that will run the worker** (opencode or Pi). Pi (Delta workers) can only use the
+`opencode-go/…` ids of the FREE list: the provider refuses `opencode/…-free` ids there with "Free usage limit
+reached. Free models work in OpenCode", also when they still answer in opencode (tested with iceman-free, 2026-12-19). In Pi skip
+them without a probe, and never log that refusal as `limited`. Pi probe, from an empty folder:
+`timeout 90 pi -p --approve --model <model> "reply OK" < /dev/null 2>&1`.
 
 **Some FREE models have their own limit.** One FREE model saying "Free usage limit reached" (even
 when the message mentions the workspace) does NOT prove the other FREE models are used up. Mark only
-that model as `limited`; every other FREE list model without a `limited` line in the last 48 h is
+that model as `limited`; every other FREE list model without a `limited` line in the last 7 days is
 still a candidate, and you probe it before giving up on FREE.
 
 **Pick once per run:** probe every remaining list model in parallel
-(`timeout 90 opencode run -m <model> "reply OK" < /dev/null 2>&1`) and use the **lowest-numbered**
+(opencode: `timeout 90 opencode run -m <model> "reply OK" < /dev/null 2>&1`) and use the **lowest-numbered**
 one that answers and is allowed for the job. "Free usage limit reached" = rate-limited. Re-pick
 only when the chosen model fails mid-run. Every probe result and every mid-run limit is appended
 to the limits log (below).
@@ -52,8 +58,8 @@ to the limits log (below).
 **Limits log:** `/home/uomocosa/Syncthing/[R] Rust/.local-run/model-limits.log`, one line per
 event, append only, never edited:
 `<UTC ISO timestamp>\t<model>\t<ok|limited|unavailable|skipped>\t<first line of the error, or ->`
-It is shared by every orchestrator: a `limited` line in the last 48 h means skip that model
-until 48 h have passed (see "Read the log first"). Every orchestrator must log its limits here.
+It is shared by every orchestrator: a `limited` line in the last 7 days means skip that model
+until 7 days have passed (see "Read the log first"). Every orchestrator must log its limits here.
 
 - **Slow = rate-limited.** A model that still answers but takes several minutes per step (e.g. ≥ 3 min
   for a plain read or tool call, steady over 3+ steps) is being throttled: treat it exactly like
@@ -63,7 +69,7 @@ until 48 h have passed (see "Read the log first"). Every orchestrator must log i
 - A missing model (the probe fails) → **STOP**, for every model except FREE_MODEL.
 - FREE_MODEL exception: if it is rate-limited, missing, reports deprecated/unavailable, or stops
   replying (no output for ~5 min), do NOT stop: log it, then resume (`--session`) or relaunch that
-  job on the next FREE list model that is not limited in the last 48 h and answers a probe. Only
+  job on the next FREE list model that is not limited in the last 7 days and answers a probe. Only
   when EVERY FREE list model is limited or unavailable, resume on EFFICIENT_MODEL and continue;
   mention each switch in the report. (User, 2026-12-12: use all FREE models before EFFICIENT.)
 - Never move to a model, or to Claude, that is not named in that model's "On rate limit" cell.

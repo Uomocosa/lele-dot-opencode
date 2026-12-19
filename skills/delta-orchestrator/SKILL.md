@@ -1,13 +1,13 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (efficient model) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (free model first, else efficient) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
 ---
 
 # Delta orchestrator
 
 Load `orchestrator-core` and `delta` and follow them (role, brief, verify, decide, report), with the Delta specifics below
-instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Model ids: `model-roster`
-(workers = EFFICIENT_MODEL unless the user says otherwise).
+instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Models: pick
+per job by `model-roster`: the first FREE model that works in Pi and is allowed for that job, else EFFICIENT_MODEL.
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
@@ -70,6 +70,11 @@ report, look at the lines a report points to.
 
 ### Starting from an approved plan
 
+**Work until the whole plan is done.** Called without a task, the job is the plan approved in this conversation. You decide
+how many plan and edit agents it needs and start the next job when one ends; don't stop after a step to report or ask
+whether to go on. Ask the user only what is theirs to decide (`orchestrator-core` §4), with your recommendation, and go on
+with every job that doesn't depend on the answer.
+
 1. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
    against the code and the sources; correct it; list what is wrong or missing". Small, clear parts skip this. Only
    parts whose job can start now: check a later part when its turn comes, against the code as it is then.
@@ -121,7 +126,7 @@ systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<slot
   --setenv=CARGO_TARGET_DIR=$HOME/.cache/cargo-target/<repo>-<slot>-<job> \
   bash -c 'export PATH="$HOME/.local/share/fnm:$HOME/.local/bin:$PATH"; eval "$(fnm env)"; . ~/.profile >/dev/null 2>&1
     mkdir -p ~/.cache/pi-start && cd ~/.cache/pi-start && exec pi -p --approve --model "$0" "$@" </dev/null' \
-  <EFFICIENT_MODEL> "/delta-join $C" "<slot>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. Read and do <brief file>"
+  <model> "/delta-join $C" "<slot>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. Read and do <brief file>"
 ```
 
 - Run it with the Bash tool's `run_in_background` and the maximum timeout. You are told when the worker exits, with or
