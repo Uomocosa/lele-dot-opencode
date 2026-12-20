@@ -1,0 +1,11 @@
+{
+  "providers": {
+    "opencode-go": {
+      "baseUrl": "https://opencode.ai/zen/go/v1",
+      "api": "openai-completions",
+      "models": [
+        { "id": "muse-ember-1.1", "name": "Muse Ember 1.1 (EFFICIENT)", "reasoning": true, "contextWindow": 1048576, "maxTokens": 270000 }
+      ]
+    }
+  }
+}
