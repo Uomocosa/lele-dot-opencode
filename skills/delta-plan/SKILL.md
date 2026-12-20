@@ -1,6 +1,6 @@
 ---
 name: delta-plan
-description: Use when the user invokes /delta-plan <goal> in a repo with delta-orch slots, or when a skill names it, to turn a goal into a plan without filling the orchestrator's context. Workers read and propose; the orchestrator decides from short pages. Building the plan is `delta-orchestrator`. Trial since 2026-12-19.
+description: Use when the user invokes /delta-plan <goal> in a repo set up for Delta, or when a skill names it, to turn a goal into a plan without filling the orchestrator's context. Workers read and propose; the orchestrator decides from short pages. Building the plan is `delta-orchestrator`. Trial since 2026-12-19.
 ---
 
 # Delta plan

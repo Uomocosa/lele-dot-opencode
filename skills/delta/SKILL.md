@@ -36,6 +36,14 @@ delta thread ask --thread "$T" "<question>"     # answer from ONE thread (10-30 
 pi -p --approve --model <id> "/delta-join $C" "<prompt>" </dev/null   # worker without a terminal; run again = next round
 ```
 
+**Shared folder**: turn a normal checkout (with a git remote) into the folder several threads work in. Without this, recorded
+conversations there are saved but Agent Blame links nothing to them (tested 2026-12-20).
+```bash
+REF=$(delta --json worktree create --reuse-checkout "<folder>" | python3 -c 'import json,sys;print(json.load(sys.stdin)["reference"])')
+delta worktree mount --existing-checkout "$REF" "<folder>"   # long-running: run it as a user service, restarted always
+```
+Every conversation recorded in it is a thread on the same files. Each thread's children have their own copy and merge back into it.
+
 **What a merge carries** (tested 2026-12-18, throwaway repo, child forked from a parent with no new commits):
 the child's git COMMITS (parent HEAD moved to the child's commit; result `"kept_destination_git_state": false`),
 its uncommitted edits, and its new untracked files (a new folder only after `delta add`, §3). The parent checkout updates a few seconds AFTER the command
@@ -69,8 +77,8 @@ markers (resolve every one). An EMPTY `worktrees` means the setup is wrong (not 
   itself. It is ONE shared file: a job that changes dependencies changes it for every worker, so run it alone.
 - `.agents/prepare` (committed script, tested 2026-12-19) runs when a worker copy opens, before the agent. It may only
   write INSIDE the copy: writing elsewhere hangs the mount (no app window to grant permission), writing git hooks fails.
-  It never runs for slots (`worktree mount`). Keep it fast; not for hooks or dependencies.
-- A fresh copy has no git hooks. Where commits or pushes happen (a slot), run the repo's hook setup once (`just setup`).
+  It never runs for a shared folder (`worktree mount`). Keep it fast; not for hooks or dependencies.
+- A fresh copy has no git hooks. Where commits or pushes happen, run the repo's hook setup once (`just setup`).
 - Mounted checkouts of one repo all share the folder name (e.g. `.../worktrees/<id>/<repo>`): give each its
   own build dir explicitly, or builds collide.
 - Pi custom models need real `contextWindow`/output limits in `~/.pi/agent/models.json` (verify with

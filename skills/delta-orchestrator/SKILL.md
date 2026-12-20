@@ -1,6 +1,6 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed) with delta-orch slots. A Claude Code orchestrator runs in its own isolated Delta copy (a slot), briefs Pi workers (free model for plans and small edits, efficient for the rest) that each work in an isolated Delta child thread, merges them back inside Delta, and lands with the repo's land skill (gate on the exact commit, push to the integration branch). Covers slots, job sizing, launching and watching workers, briefs, verification and landing cadence. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers (free model for plans and small edits, efficient for the rest) that each work in an isolated Delta child thread, merges and commits their work there under a lock, and pushes with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
 ---
 
 # Delta orchestrator
@@ -13,37 +13,30 @@ EFFICIENT_MODEL.
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
 commands, full-suite command, brief rules (domain sources to quote, quote checkers, code placement),
-build notes. Below, `<repo>` = the slot folder prefix, `<int>` = the integration branch.
+build notes, the shared folder and the push clone. Below, `<int>` = the integration branch, `<epic>` = a short name for this
+conversation's epic.
 
 ## 1. The model (how Delta is meant to be used)
 
-- **Every epic runs in its own isolated copy.** Never run an epic in the shared repo folder: its gate and
-  land commit would pick up other epics' half-done work.
-- **A git branch is the integration point** (`<int>`). Each epic lands on its own: rebase on `origin/<int>`,
-  full gate on that exact commit, push. There is no root/integration thread in Delta.
-- **Delta's app UI is not used.** Settings that only the desktop app can set (LLM providers, Claude Agent,
-  starting branch) were set once; everything else is CLI.
+- **All orchestrators share the repo folder and its branch** (`<int>`). One conversation = one Delta thread; every worker = a
+  child thread with its own isolated copy. No branch or copy per orchestrator, no pull requests between them.
+- **The shared folder is always clean.** Nobody edits, builds or tests in it (only the commit hooks do). It changes only in "Merge and commit" (§3),
+  under the lock.
+- **A git branch** is for a big rewrite or an experiment, when the user asks for one.
+- **The shared folder must be a mounted Delta worktree** (`delta` §2, "shared folder"): in a plain checkout everything seems to
+  work, but Agent Blame links no line to a conversation.
+- Delta's app UI is not used; everything is CLI.
 
-## 2. Slots (`delta-orch`, permanent, started at login)
+## 2. Start of every conversation
 
-| Command | What |
-|---|---|
-| `delta-orch status` | slots: mount, Remote Control, branch, HEAD |
-| `delta-orch start <name> [branch]` | new slot: Delta worktree from `origin/<branch>` mounted at `~/.local/share/delta-orch/<repo>-<name>`, lockfile copied, workspace trusted, Delta plugin registered, private auto-recording, Remote Control session |
-| `delta-orch stop <name>` | disable the slot; deletes the folder only if nothing is uncommitted or unpushed |
+The user starts it from the phone or desktop in the shared folder (one Remote Control service per folder). Then:
 
-- The user starts an orchestrator from the phone: claude.ai/code → New → folder `<repo>-<slot>`. Every
-  conversation there runs in that slot's folder and is recorded in Delta (one thread per conversation).
-- **One active epic per slot.** A second epic in parallel goes to another slot.
-- **Git hooks**: `delta-orch start` installs them (`just setup`) and warns if that failed; without them commits and
-  pushes are unchecked. At the start of an epic check `ls "$(git rev-parse --git-path hooks)/pre-push"`; missing →
-  `just setup` in the slot folder. Workers don't commit: no hooks there.
-- Start of every epic: `git status --porcelain` empty, then `git fetch origin <int> && git rebase origin/<int>`.
-- The slot's branch `orch/<slot>` is local only; landing pushes `HEAD:<int>`.
-- **First step of every orchestrator conversation:** name your Delta thread (fails outside the slot folder):
-  `cd <slot folder> && delta-orch title "<slot>: <epic>"`. Remote Control sessions send no title to Delta, so without this every
-  thread is "Recorded conversation". It appends a `session_info_update` as a separate producer (`delta-orch`);
-  never append records as `claude-code` yourself (that breaks the plugin's sequence).
+1. Name your Delta thread: `python3 <this skill's folder>/scripts/title.py "<epic>"`, else it stays "Recorded conversation".
+   Never append records as `claude-code` yourself: that breaks the plugin's sequence.
+2. `git status --porcelain` is empty, the branch is `<int>`, and the hooks exist:
+   `ls "$(git rev-parse --git-path hooks)/pre-commit"`; missing → the repo's hook setup. Not clean → find out whose work it is
+   (`delta blame`) before anything else; never discard it.
+3. The folder is mounted: `delta --json worktree list` shows it as `mounted`.
 
 ## 3. How the orchestrator works: the head, not the hands
 
@@ -102,20 +95,25 @@ handover and go on.
    job goes on to the merge. You decide the next round by `orchestrator-core` "Rounds" (progress, not a count). When a problem comes back
    after a fix, the fresh view is a plan agent's job, on BACKUP_MODEL.
 5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
-   Conflicts are solved here, never in the slot.
-6. **Merge and commit**: merge the child into the parent, check the result (`delta` §2), commit in the
-   slot (the hooks check it). A red hook goes back to the edit agent.
+   Conflicts are solved here, never in the shared folder.
+6. **Merge and commit**, from the merge to the commit under one lock, so another orchestrator's job can't end up in yours:
+   `flock "$(git rev-parse --absolute-git-dir)/orchestrator.lock" bash <work dir>/merge-<job>.sh`. The script, in the
+   shared folder: stop if the folder isn't clean or HEAD isn't the commit the child was refreshed with → merge the child into
+   your thread → stop on an empty `worktrees` or any `text_conflicts` (`delta` §2) → wait until the files have arrived → commit
+   (the hooks check it). Then check `git show --stat`: exactly the job's files, and `delta blame` on one of them names the worker's
+   thread. A red hook goes back to the edit agent; take the job's files out of the shared folder again before you let
+   the lock go.
 
-Steps 5 and 6 run for ONE job at a time. If the parent moved after the refresh, refresh again. The slot then equals what
-the agent just tested, so the suite isn't repeated after the merge.
+HEAD moved since the refresh (another job landed first) → let the lock go, refresh the child again and re-run its checks.
+The shared folder then equals what the agent just tested, so the suite isn't repeated after the merge.
 
 ### A push
 
 Merge often, push once per milestone (`orchestrator-core` §1b says when): the push runs the full suite and is the slowest
-step. First run only the ignored `known bug:` tests and re-enable those that pass. Then start one land worker in the slot folder: the §4 command without
-`/delta-join` and with `cd <slot folder>` in place of the start folder. It runs the repo's `land` skill, cleans up and
-reports. Nothing else touches that folder meanwhile. Red → nothing is pushed; it names the job responsible and the
-orchestrator starts a fix job.
+step. First run only the ignored `known bug:` tests and re-enable those that pass. Then start one land worker: the §4 command
+without `/delta-join`, started in the push clone. It follows the repo's `land` skill: it pushes one fixed commit from that
+separate clone, so you go on merging meanwhile. One push at a time, also between orchestrators. Red → nothing is pushed; it names the job
+responsible and you start a fix job.
 
 ## 4. Starting a worker
 
@@ -123,40 +121,42 @@ Workers are background commands: no tmux, no launch scripts. Delta keeps every c
 a crash only means starting the worker again.
 
 ```bash
-P=<parent thread id>   # this session's thread: newest streaming in `delta --json thread list`
-C=$(delta --json thread create --source delta-orch --external-id "<slot>-<job>-$(date +%s)" --parent "$P" \
-      --name "<slot>/<job>" --isolated-worktrees | python3 -c 'import json,sys;print(json.load(sys.stdin)["thread_id"])')
+P=<parent thread id>   # this conversation's thread: title.py (§2) prints it
+C=$(delta --json thread create --source orchestrator --external-id "<epic>-<job>-$(date +%s)" --parent "$P" \
+      --name "<epic>/<job>" --isolated-worktrees | python3 -c 'import json,sys;print(json.load(sys.stdin)["thread_id"])')
 [ -n "$C" ] || { echo "no thread id"; exit 1; }
 D=<absolute work dir>
-systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<slot>-<job> --slice=agents.slice \
+systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<epic>-<job> --slice=agents.slice \
   -p CPUWeight=1 -p IOWeight=1 -p Nice=19 -p IOSchedulingClass=idle \
   -p StandardOutput=file:$D/<job>.out -p StandardError=file:$D/<job>.err \
-  --setenv=CARGO_TARGET_DIR=$HOME/.cache/cargo-target/<repo>-<slot>-<job> \
+  --setenv=CARGO_TARGET_DIR=$HOME/.cache/cargo-target/<repo>-<epic>-<job> \
   bash -c 'export PATH="$HOME/.local/share/fnm:$HOME/.local/bin:$PATH"; eval "$(fnm env)"; . ~/.profile >/dev/null 2>&1
     mkdir -p ~/.cache/pi-start && cd ~/.cache/pi-start && exec pi -p --approve --model "$0" "$@" </dev/null' \
-  <model> "/delta-join $C" "<slot>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. Read and do <brief file>"
+  <model> "/delta-join $C" "<epic>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. Read and do <brief file>"
 ```
 
 - Run it with the Bash tool's `run_in_background` and the maximum timeout. You are told when the worker exits, with or
   without a report, also when you are idle.
 - **Several workers at once**: don't write the command out per worker. Start them all in one foreground loop over the job
   names, without `--wait`; then one short background command per worker, so each wakes you on its own:
-  `while systemctl --user is-active -q <slot>-<job>; do sleep 5; done; tail -n 5 $D/<job>.out $D/<job>.err; ls -la <report>`.
+  `while systemctl --user is-active -q <epic>-<job>; do sleep 5; done; tail -n 5 $D/<job>.out $D/<job>.err; ls -la <report>`.
 - If the wait times out first, the worker keeps running: wait again on
-  `systemctl --user is-active <slot>-<job>`.
+  `systemctl --user is-active <epic>-<job>`.
 - **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
   the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
 - **Another round = join again** with the same `$C` and a new one-line prompt (about 10 s): files and conversation are
   there. The old Pi session file can't be resumed, its checkout is deleted on exit.
-- You can't steer a worker while it runs. Stop it with `systemctl --user stop <slot>-<job>`, then rejoin with the correction.
+- You can't steer a worker while it runs. Stop it with `systemctl --user stop <epic>-<job>`, then rejoin with the correction.
 - To look at a child's files yourself: the mount command never exits, so never run it in `$(...)` or a pipe. Start
   `delta --json thread mount --owner look "$C" > $D/look-<job>.log` with `run_in_background`, then read the path from that
   log. Stop it when you are done looking.
-- Build dir (agents that build only): seed it once from the slot's warm one with `cp -r --reflink=auto`. Memory cap,
+- **Build dir: one per worker, never shared.** With a shared one the build tool can take another worker's build for its own and the
+  tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. Seed it from the push clone's warm
+  one with `cp -a --reflink=auto` (`-a` keeps file times, which decide what is rebuilt); the first build in a new copy is slow. Memory cap,
   once per boot: `systemctl --user set-property --runtime agents.slice MemoryHigh=6G CPUWeight=1 IOWeight=1`
   (3G while the user is gaming, see `playing`).
 - A child merges only into its own parent, but that conversation needn't be running: children of an ended session
-  merge with `--into <their old parent>` (tested after a reboot, 2026-12-19). Its files are the slot's folder.
+  merge with `--into <their old parent>` (tested after a reboot, 2026-12-19). Its files are in the shared folder.
 
 ## 5. The brief
 
@@ -176,13 +176,12 @@ once ran a whole test suite and pasted 300 KB into a brief).
 
 ## 6. Pitfalls (Delta's own: `delta` §3)
 
-- **Preferences live in skills, not in memory**: each slot has its own empty memory. A lasting preference the user
+- **Preferences live in skills, not in memory**: memory belongs to one folder on one PC. A lasting preference the user
   states goes into the skill it belongs to (propose the edit).
 - Project-scope Claude plugin installs are per folder path; auto-recording needs `.delta/settings.json`
-  (private mode) in the copy; Remote Control needs workspace trust. `delta-orch` handles all three.
-- Pushing skill or config commits to `<int>` while a slot is landing forces it to rebase and re-gate.
+  (private mode) in the copy; Remote Control needs workspace trust. Set all three once per shared folder.
 
-### Standing preferences (for every slot)
+### Standing preferences
 
 - A plan or design talk is read-only: no edits, no new branches. Throwaway trial merges and checks in a temporary
   folder are fine; delete them afterwards.

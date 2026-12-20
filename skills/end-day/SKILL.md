@@ -58,9 +58,9 @@ Short on purpose: the orchestrator skill, ONE file to read, the user's limits. H
 it here. The file is a handover (`handover.md` next to `plan.md`) with only what the next conversation needs: per job its state, thread ids,
 report file and next step; order of the remaining jobs; decisions; questions; oddities of this job (e.g. files older than a rule change). It points to files, it doesn't repeat them.
 
-In a Delta slot:
+In a repo set up for Delta:
 ```
-You are the orchestrator for "<slot>: <topic>". Load the delta-orchestrator skill, then continue from
+You are the orchestrator for "<topic>". Load the delta-orchestrator skill, then continue from
 .local-run/orchestrator/<dir>/handover.md.
 <What is approved, and the push limit.>
 <The user's answers to the handover's questions.>
