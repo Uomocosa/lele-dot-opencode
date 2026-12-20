@@ -16,7 +16,7 @@ The orchestrator itself does the judging; there is no "smart" worker tier (user,
 | Worker runs in | Tiers, in order |
 |---|---|
 | opencode | FREE_MODEL → EFFICIENT_MODEL → BACKUP_MODEL |
-| Pi (Delta workers) | read-only jobs, plans and small, fully specified edits: FREE_MODEL → EFFICIENT_MODEL → BACKUP_MODEL; other edits, reviews and landing: EFFICIENT_MODEL → BACKUP_MODEL |
+| Pi (Delta workers) | edits, conflicts, the advisor (reviews) and landing: EFFICIENT_MODEL → BACKUP_MODEL; small, fully specified edits: FREE_MODEL first. Scans and plans only read: run them in opencode, where the whole FREE list works |
 | Claude Code (claude-code-self-orchestrator) | the `haiku` row only |
 
 | Model | Tier | Use for | How much | On rate limit / quota reached |

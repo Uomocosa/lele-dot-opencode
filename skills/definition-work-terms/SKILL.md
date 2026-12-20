@@ -14,7 +14,7 @@ Use these names in plans, briefs, reports and reviews.
 | **Epic** | The whole goal | Split it into milestones. Done when all are pushed and its known bugs are listed for the user |
 | **Milestone** | Related jobs, grouped in the plan because they make sense together | One push, once its jobs are committed. A job that lags behind moves to the next milestone |
 | **Job** | One result that can be reviewed and merged on its own | One commit, one or more agent threads. If its goal needs an "and", it is two jobs |
-| **Round** | One more pass on a job after its review | Only for a blocker, a regression or an unmet goal |
+| **Round** | One more pass on finished work after a review | Only for a blocker, a regression or an unmet goal, and only for that |
 
 ## Problems
 
@@ -23,13 +23,15 @@ Take the first row that fits:
 | Name | What it is | What to do |
 |---|---|---|
 | **Blocker** | Stops another job, or makes the program crash, hang or lose data | Fix now |
-| **Regression** | Worked before this job, broken by it | Fix before merging |
-| **Unmet goal** | The job's main result doesn't work | Fix before merging |
-| **Known bug** | Wrong behaviour in a case that stops nothing | Record it, propose a solution, go on |
+| **Regression** | Worked before this job, broken by it (also: clearly slower) | Fix before the push |
+| **Unmet goal** | The job's main result doesn't work in ordinary use | Fix before the push |
+| **Known bug** | Wrong behaviour in a rarer case, stops nothing | Record it, propose a solution, go on |
 | **Follow-up** | Something missing or improvable, not wrong | One line in the handover or report |
 
-- **Try the correct behaviour first.** "Known bug" is for what is left after an honest try, or what was there before; it is
-  no shortcut. Never silent, allowed when recorded.
+- **Record, don't chase.** Build the main result correctly. A rarer case that is still wrong then is recorded, and the work goes on: a late
+  fix for a small problem often brings a bigger one. Never silent, always allowed when recorded.
+- **The label decides, not the tone of a review.** "Fix first" on a known bug or a follow-up still means: record it. In doubt between
+  two labels, take the lower one. Don't add small things to a round because it runs anyway.
 - **Who decides**: whoever finds the problem labels it and proposes a solution; the orchestrator confirms the label. A
   problem outside the job is recorded, not fixed, unless it is a blocker.
 

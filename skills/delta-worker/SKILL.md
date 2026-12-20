@@ -42,11 +42,15 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   - for each requirement in the brief: the code and the test that cover it, or "not covered" and why;
   - tests and checks run, with results; anything you could not do; open questions;
   - every problem found, with its label, and for a known bug its ignored test and proposed fix.
-- **Plan job**: only read (code, skills, sources, past threads); no edits, builds or merges. **Review job**: no fixes;
-  run the tests and lint the brief names. Both: report findings with `file:line` and code previews (before/after) of
-  what you propose, in TWO files: the report (what is needed to decide: verdict, what must change and why, sources, decisions needed,
-  open questions, a short snippet where it helps) and `<report name>-details.md` (the full job plan or findings,
-  long previews, tables) for the agent that does the job. Label every finding by `definition-work-terms`. A reviewer judges the diff against the brief and its sources, not against the author's report.
+- **Plan job**: only read (code, skills, sources, past threads); no edits, builds or merges. Two files: the report (what is needed to
+  decide: verdict, what must change and why, sources, open questions, a short snippet where it helps) and `<report name>-details.md`
+  (the full job plan, long previews, tables) for the agent that does the job. `file:line` for every claim.
+- **Milestone review (you are the advisor)**: no fixes, no agents, no decisions; the orchestrator decides. `git diff <start>..HEAD` is the work.
+  1. From the goals, the sources and the diff alone: does each job's main result work, and what did it break? Then read the authors' reports and compare.
+  2. Run the whole fast suite, lint and clippy once on the combined result; compare the suite's time with the one in the brief.
+  3. Look where jobs meet (two jobs changing the same behaviour), at asserts that were weakened or removed, and at known bugs that are really one of the first three labels.
+  Prove a "must fix" with a throwaway test or a failing command; undo it. The report is one page with three lists: **must fix** (blocker, regression, unmet goal),
+  **record** (known bugs, each with the test to add) and **ignore** (one line each, why). Evidence goes in `<report name>-details.md`. Nothing to fix is a good result: say so.
   Tag each finding about how the code is written: `[rule broken: <skill>]`, `[rule unclear: <skill>]` or `[no rule]`.
 - **After a refresh** (the orchestrator tells you it merged the parent into your child): find every conflict
   marker (`grep -rln '^<<<<<<<' .`), resolve each keeping both sides' intent, re-run all the checks above,

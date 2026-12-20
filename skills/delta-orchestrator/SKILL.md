@@ -1,14 +1,13 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers (free model for plans and small edits, efficient for the rest) that each work in an isolated Delta child thread, merges and commits their work there under a lock, and pushes with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans and plans), merges and commits their work there under a lock, has an advisor review each milestone once, and pushes with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
 ---
 
 # Delta orchestrator
 
 Load `orchestrator-core` and `delta` and follow them (role, brief, verify, decide, report), with the Delta specifics below
 instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Models:
-`model-roster`, row "Pi": plan agents and small, fully specified edits FREE_MODEL first; other edits, reviews and landing
-EFFICIENT_MODEL.
+`model-roster`: scans and plans in opencode (FREE_MODEL first); edits, conflicts, the advisor and landing in Pi (EFFICIENT_MODEL).
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
@@ -41,7 +40,7 @@ The user starts it from the phone or desktop in the shared folder (one Remote Co
 ## 3. How the orchestrator works: the head, not the hands
 
 The orchestrator keeps the goal, splits the work, starts workers and decides. Workers read, plan, edit, test,
-review, resolve conflicts and land. Its own commands are few: create a child, start a worker, merge, read a
+resolve conflicts and land; the advisor reviews. Its own commands are few: create a child, start a worker, merge, read a
 report, look at the lines a report points to.
 
 - **Never read widely.** Need to know something about the code, the sources or an old job? Send a plan worker, or
@@ -53,7 +52,7 @@ report, look at the lines a report points to.
   don't repeat them.
 - **Read only what the next step needs.** Start with the handover. Of a plan, read only the sections of jobs that can
   start now (`grep -n '^#'`, then those lines). Files written for agents (rule files, briefs) are passed by path: open one
-  only to change it. An edit report goes to the reviewer; you read the review. Waiting is not a reason to read ahead.
+  only to change it. Of an edit report you read the result, the problems and the open questions; the advisor reads the rest. Waiting is not a reason to read ahead.
 - **Go idle while workers run.** Nothing to decide → end your turn. Each worker's wait (§4) wakes you when it exits. No
   foreground wait loops.
 - **Plans: up to 3 at a time in progress or waiting for their edit job.** Start another only when one of them starts being
@@ -86,27 +85,28 @@ handover and go on.
 1. **Plan** (optional): a plan agent writes the plan file and a draft of the edit brief (§5). You read the decision page and
    the draft, settle the open choices and correct the draft; you don't need the long plan for that.
 2. **Edit**: a fresh edit agent implements the plan file, asking its author with
-   `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite) and
-   writes its report.
-3. **Review**: a fresh review agent in a child OF THE JOB'S CHILD: it has the files, not the author's conversation. It
-   checks the diff against the brief and the sources and re-runs tests and lint. Findings only, each labelled by `definition-work-terms`.
-4. **Decide**: the orchestrator reads the review and the few lines that decide the rule or design, always those itself.
-   Confirm the labels: only a blocker, a regression or an unmet goal gets a round; a known bug gets its ignored test and the
-   job goes on to the merge. You decide the next round by `orchestrator-core` "Rounds" (progress, not a count). When a problem comes back
-   after a fix, the fresh view is a plan agent's job, on BACKUP_MODEL.
-5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
-   Conflicts are solved here, never in the shared folder.
-6. **Merge and commit**, from the merge to the commit under one lock, so another orchestrator's job can't end up in yours:
-   `flock -o "$(git rev-parse --absolute-git-dir)/orchestrator.lock" bash <work dir>/merge-<job>.sh`. The script, in the
-   shared folder: stop if the folder isn't clean or HEAD isn't the commit the child was refreshed with → merge the child into
-   your thread → stop on an empty `worktrees` or any `text_conflicts` (`delta` §2) → wait until the files have arrived → commit
-   (the hooks check it). Then check `git show --stat`: exactly the job's files, and `delta blame` on one of them names the worker's
-   thread. `flock -o` matters: without it a background program the script starts (a mount, a server) keeps the lock
-   and blocks every later merge. A red hook goes back to the edit agent; take the job's files out of the shared folder again before you let
-   the lock go.
+   `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite),
+   fixes its own blockers, regressions and unmet goals, records the rest, and writes its report.
+3. **Merge and commit**: `<this skill's folder>/scripts/merge-job.sh <work dir> <job>`, from the shared folder. It takes the lock,
+   brings the child up to date, compiles it, merges and commits. Read its last line:
+   - `MERGED`: go on with the next job. No review, no second suite run.
+   - `CONFLICT`: the edit agent rejoins, resolves every conflict in its copy and re-runs the checks; then run the script again. Conflicts are
+     never solved in the shared folder.
+   - `SLOWER`: the suite's time jumped: `orchestrator-core` "Timings".
+   - anything else: nothing was committed, or the line says where it stopped. A red hook goes back to the edit agent; take the job's
+     files out of the shared folder again.
 
-HEAD moved since the refresh (another job landed first) → let the lock go, refresh the child again and re-run its checks.
-The shared folder then equals what the agent just tested, so the suite isn't repeated after the merge.
+### The advisor: one review per milestone
+
+When the milestone's jobs are merged, start ONE advisor (a fresh agent, child of your thread). Its brief: the commit the milestone started from, its
+goals (one line per job), the jobs' reports, the sources that decide. It works as `delta-worker` "Milestone review" says: compares where the milestone
+started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
+
+Then you decide, from its page:
+- **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE fix job for all of them. The same advisor checks that fix only, not everything again.
+- **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push.
+
+A job that others will build on (a shared mechanism): ask the advisor for an early look at it while the next job starts. The merge doesn't wait for it.
 
 ### A push
 
@@ -151,6 +151,8 @@ systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<epic
 - To look at a child's files yourself: the mount command never exits, so never run it in `$(...)` or a pipe. Start
   `delta --json thread mount --owner look "$C" > $D/look-<job>.log` with `run_in_background`, then read the path from that
   log. Stop it when you are done looking.
+- **Read-only workers (scans, plans) run in opencode**, as `opencode-orchestrator` launches them, with `--agent plan`, in the shared folder. They can't write
+  files: the answer is their final message; save it in the work dir. The shared folder may move on meanwhile, so they cite the commit they read.
 - **Build dir: one per worker, never shared.** With a shared one the build tool can take another worker's build for its own and the
   tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. Seed it from the push clone's warm
   one with `cp -a --reflink=auto` (`-a` keeps file times, which decide what is rebuilt); the first build in a new copy is slow. Memory cap,
