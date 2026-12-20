@@ -37,12 +37,14 @@ with an earlier run when there is one, and correct yourself openly when wrong.
 
 ## 3. Propose: smaller skills, not bigger
 
+Load `opencode-create-skill` and follow its "Every edit" rules for each proposal.
+
 Take the first that solves it:
 
 1. **Delete**: the rule changes nothing, is outdated, repeats another file, or does harm.
 2. **Shorten or reword**: a rule that is often broken is usually unclear or buried; say what to do, not what to avoid.
 3. **Automate**: a check a tool can make (linter, hook, script) replaces the text. New flags, commands or recipes: ask first.
-4. **Move**: general → skill; repo-specific → the repo's own skills; this job only → its handover; a decision → the prompt.
+4. **Move**: general → skill; repo-specific → the repo's own skills, marked **(repo-specific)** in the proposal; this job only → its handover; a decision → the prompt.
 5. **Add**: only for a problem seen in two different jobs, or one costly failure. Shorten something else to make room.
 
 "Nobody broke it" doesn't prove a rule is useless: a removal is a trial. Note it, watch the next runs, put it back if the
@@ -67,7 +69,7 @@ old text; agents started later get the new one.
 ## 5. Prompts for the watched conversation
 
 - **Starter**: the skill to load, ONE file to read, what is approved, the user's answers. How to work stays in the skills.
-- **Stopper**: start nothing new, let running workers finish, write a handover of at most 60 lines (state, ids, report
+- **Stopper**: start nothing new, let running workers finish, write a handover with only what the next conversation needs (state, ids, report
   files, next steps, decisions, questions, oddities), confirm nothing runs, stop.
 
 Test a skill change in a NEW conversation with a plain starter: if the prompt repeats the rule, you can't tell which worked.

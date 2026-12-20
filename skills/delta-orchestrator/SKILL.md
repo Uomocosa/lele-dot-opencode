@@ -17,9 +17,9 @@ build notes. Below, `<repo>` = the slot folder prefix, `<int>` = the integration
 
 ## 1. The model (how Delta is meant to be used)
 
-- **Every effort runs in its own isolated copy.** Never run an effort in the shared repo folder: its gate and
-  land commit would pick up other efforts' half-done work.
-- **A git branch is the integration point** (`<int>`). Each effort lands on its own: rebase on `origin/<int>`,
+- **Every epic runs in its own isolated copy.** Never run an epic in the shared repo folder: its gate and
+  land commit would pick up other epics' half-done work.
+- **A git branch is the integration point** (`<int>`). Each epic lands on its own: rebase on `origin/<int>`,
   full gate on that exact commit, push. There is no root/integration thread in Delta.
 - **Delta's app UI is not used.** Settings that only the desktop app can set (LLM providers, Claude Agent,
   starting branch) were set once; everything else is CLI.
@@ -34,14 +34,14 @@ build notes. Below, `<repo>` = the slot folder prefix, `<int>` = the integration
 
 - The user starts an orchestrator from the phone: claude.ai/code → New → folder `<repo>-<slot>`. Every
   conversation there runs in that slot's folder and is recorded in Delta (one thread per conversation).
-- **One active effort per slot.** A second effort in parallel goes to another slot.
+- **One active epic per slot.** A second epic in parallel goes to another slot.
 - **Git hooks**: `delta-orch start` installs them (`just setup`) and warns if that failed; without them commits and
-  pushes are unchecked. At the start of an effort check `ls "$(git rev-parse --git-path hooks)/pre-push"`; missing →
+  pushes are unchecked. At the start of an epic check `ls "$(git rev-parse --git-path hooks)/pre-push"`; missing →
   `just setup` in the slot folder. Workers don't commit: no hooks there.
-- Start of every effort: `git status --porcelain` empty, then `git fetch origin <int> && git rebase origin/<int>`.
+- Start of every epic: `git status --porcelain` empty, then `git fetch origin <int> && git rebase origin/<int>`.
 - The slot's branch `orch/<slot>` is local only; landing pushes `HEAD:<int>`.
 - **First step of every orchestrator conversation:** name your Delta thread (fails outside the slot folder):
-  `cd <slot folder> && delta-orch title "<slot>: <effort>"`. Remote Control sessions send no title to Delta, so without this every
+  `cd <slot folder> && delta-orch title "<slot>: <epic>"`. Remote Control sessions send no title to Delta, so without this every
   thread is "Recorded conversation". It appends a `session_info_update` as a separate producer (`delta-orch`);
   never append records as `claude-code` yourself (that breaks the plugin's sequence).
 
@@ -54,8 +54,8 @@ report, look at the lines a report points to.
 - **Never read widely.** Need to know something about the code, the sources or an old job? Send a plan worker, or
   ask the thread that knows (`delta thread ask --thread <id> "<question>"`, 10-30 s). Open only the exact lines a
   report points to.
-- **Read decision pages, not details.** Every plan or review report starts as a page of at most 60 lines; the long part
-  is a separate `-details` file for the agent that does the job. Read with `head -60`, also when a worker wrote more. A
+- **Read decision pages, not details.** A plan or review report holds everything needed to decide, and nothing else:
+  verdict, what must change and why, sources, open decisions. The rest is in a separate `-details` file for the agent that does the job. A
   question the page leaves open goes to its author (`thread ask`), not to the details file. Briefs point to files; they
   don't repeat them.
 - **Read only what the next step needs.** Start with the handover. Of a plan, read only the sections of jobs that can
@@ -63,7 +63,8 @@ report, look at the lines a report points to.
   only to change it. An edit report goes to the reviewer; you read the review. Waiting is not a reason to read ahead.
 - **Go idle while workers run.** Nothing to decide → end your turn. Each worker's wait (§4) wakes you when it exits. No
   foreground wait loops.
-- **Plan agents: up to 6 at once.** They only read (code, skills, sources, past threads) and report or propose, with
+- **Plans: up to 3 at a time in progress or waiting for their edit job.** Start another only when one of them starts being
+  built: a plan that waits goes out of date. Plan agents only read (code, skills, sources, past threads) and report or propose, with
   code previews. No edits, no builds, no trial merges; Delta doesn't enforce that, so the brief says it. A check that
   needs a build or a trial merge is an edit agent's job.
 - **Edit agents: up to 3 at once** (machine limit; reviewers that run tests and land workers count too).
@@ -76,16 +77,16 @@ plan yet: `delta-plan`). You decide how many plan and edit agents it needs and s
 after a step to report or ask whether to go on. Ask the user only what is theirs to decide (`orchestrator-core` §4), with your recommendation, and go on
 with every job that doesn't depend on the answer.
 
-**Keep a handover**, `<work dir>/handover.md`, at most 60 lines: done, running jobs with their thread ids, next jobs with
+**Keep a handover**, `<work dir>/handover.md`, only what the next conversation needs to go on: done, running jobs with their thread ids, next jobs with
 their plan files, later jobs and what they wait for, decisions, questions, problems. Update it whenever a job starts or is
 merged. Context size is then no reason to stop: after a compaction, or in a new conversation, load this skill, read the
 handover and go on.
 
-1. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
+1. Group the plan's jobs into milestones: related jobs that make sense pushed together. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
    against the code and the sources; correct it; list what is wrong or missing". Small, clear parts skip this. Only
    parts whose job can start now: check a later part when its turn comes, against the code as it is then.
 2. Read their decision pages (not the details, not the code). A change to what the user approved goes back to the user; the rest is yours.
-3. One job = one concern (one feature / one fix), at most ~45 min of work. Start the edit agents.
+3. Size the jobs by `orchestrator-core` §1b (one result, no "and"). Start the edit agents.
 
 ### The life of a job
 
@@ -95,9 +96,10 @@ handover and go on.
    `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite) and
    writes its report.
 3. **Review**: a fresh review agent in a child OF THE JOB'S CHILD: it has the files, not the author's conversation. It
-   checks the diff against the brief and the sources and re-runs tests and lint. Findings only.
+   checks the diff against the brief and the sources and re-runs tests and lint. Findings only, each labelled by `definition-work-terms`.
 4. **Decide**: the orchestrator reads the review and the few lines that decide the rule or design, always those itself.
-   Wrong → you decide the next round by `orchestrator-core` "Rounds" (progress, not a count). When a problem comes back
+   Confirm the labels: only a blocker, a regression or an unmet goal gets a round; a known bug gets its ignored test and the
+   job goes on to the merge. You decide the next round by `orchestrator-core` "Rounds" (progress, not a count). When a problem comes back
    after a fix, the fresh view is a plan agent's job, on BACKUP_MODEL.
 5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
    Conflicts are solved here, never in the slot.
@@ -109,8 +111,8 @@ the agent just tested, so the suite isn't repeated after the merge.
 
 ### A push
 
-Merge often, push rarely: the push runs the full suite and is the slowest step. At a milestone (a finished group
-the user would recognise, or the end of the session) start one land worker in the slot folder: the §4 command without
+Merge often, push once per milestone (`orchestrator-core` §1b says when): the push runs the full suite and is the slowest
+step. First run only the ignored `known bug:` tests and re-enable those that pass. Then start one land worker in the slot folder: the §4 command without
 `/delta-join` and with `cd <slot folder>` in place of the start folder. It runs the repo's `land` skill, cleans up and
 reports. Nothing else touches that folder meanwhile. Red → nothing is pushed; it names the job responsible and the
 orchestrator starts a fix job.
@@ -169,7 +171,7 @@ once ran a whole test suite and pasted 300 KB into a brief).
   deciding sentence. "No other citations": workers invent quotes.
 - "If the baseline doesn't build, stop and ask."
 - "Before changing production code on a red test, check the test's own setup." Filtered tests while iterating, the full
-  fast suite once before hand-back, no pipes on build tools, the same failing test at most 3 runs.
+  fast suite once before hand-back, no pipes on build tools, the failing-test stop (`orchestrator-core` §2).
 - Absolute path of the report file (and, for plan and review jobs, of its `-details` file). Plus the repo's brief rules from `delta-repo-notes`.
 
 ## 6. Pitfalls (Delta's own: `delta` §3)

@@ -55,7 +55,7 @@ Explain them as I may not be familiar with <area> or with the new structure of t
 
 ### `--edit`: orchestrate and edit
 Short on purpose: the orchestrator skill, ONE file to read, the user's limits. How to work is in the skills; don't repeat
-it here. The file is a handover of at most 60 lines (`handover.md` next to `plan.md`): per job its state, thread ids,
+it here. The file is a handover (`handover.md` next to `plan.md`) with only what the next conversation needs: per job its state, thread ids,
 report file and next step; order of the remaining jobs; decisions; questions; oddities of this job (e.g. files older than a rule change). It points to files, it doesn't repeat them.
 
 In a Delta slot:

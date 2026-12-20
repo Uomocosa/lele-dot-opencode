@@ -1,6 +1,6 @@
 ---
 name: model-roster
-description: The ONLY place model ids live — one row per model with its tier (FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL), what to use it for, how much, and what to do on a rate limit or quota. Plus dated model notes. Loaded by orchestrator-core and loop-core; not invoked on its own.
+description: The ONLY place model ids live — one row per model with its tier (FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL), what to use it for, how much, and what to do on a rate limit or quota. Plus dated model notes. Loaded by orchestrator-core; not invoked on its own.
 ---
 
 # Model roster
@@ -23,7 +23,7 @@ The orchestrator itself does the judging; there is no "smart" worker tier (user,
 |---|---|---|---|---|
 | FREE list (below), first one that answers | FREE_MODEL | research, read-only fan-out (also bulk reading that would flood the orchestrator: split it over several FREE workers), plans, fully specified edits | first choice, as much as possible | next model in the FREE list; only when EVERY FREE list model is limited/unavailable → EFFICIENT_MODEL and keep going (no stop); also on deprecated / unavailable / no reply — see below |
 | `opencode-go/muse-ember-1.1` | EFFICIENT_MODEL | multi-file mechanical jobs, applying an approved plan, verify workers; everything FREE does while FREE is limited | often | unavailable, no reply or throttled → BACKUP_MODEL. Limit or quota reached → **STOP**: tell the user the reset time |
-| `opencode-go/hy4-flash` | BACKUP_MODEL | any EFFICIENT job while EFFICIENT doesn't answer; a second opinion, read-only: the same problem is back after a fix, the stuck-advisor (loop-core), a FREE fan-out that contradicts itself | only for those | **STOP**: tell the user the reset time |
+| `opencode-go/hy4-flash` | BACKUP_MODEL | any EFFICIENT job while EFFICIENT doesn't answer; a second opinion, read-only: the same problem is back after a fix, a FREE fan-out that contradicts itself | only for those | **STOP**: tell the user the reset time |
 | Claude Code `model: "haiku"`, `effort: "low"` | EFFICIENT_MODEL | claude-code-self-orchestrator runs only (FREE_MODEL → this) | as above | **STOP** |
 
 ### FREE list (in order)
@@ -88,11 +88,11 @@ until 7 days have passed (see "Read the log first"). Every orchestrator must log
 - Free Go models, plan + edit eval in Pi (2026-12-19): savant plan 41 s, edit 35 s, all code compiled and passed; beam 8 s / 16 s but dropped the error source; iceman-contributor good plan, no tool use; paid ember 7 s / 19 s, one plan test didn't compile. Details: `[R] Rust/.local-run/orchestrator/2026-12-19-free-model-eval/`.
 - Free models in Pi (2026-12-19): `opencode/iceman-free` refused ("Free models work in OpenCode") while it answered in opencode at the same moment; that is the provider's rule (opencode.ai/docs/zen). Free Go models, small read-and-write task, 2 runs each in Pi and in opencode: subq-savant-1.4-free and beam-contributor 4 of 4 right in 3-7 s; iceman-contributor-free 0 of 4 (Pi: no answer in 55 s, opencode: protocol error). In an earlier pair of Pi runs beam spelled one word wrong. No real job yet: check step times, savant was throttled on its `opencode/` id.
 
-- muse-ember-1.1 paid (opencode-go, 2026-12-17): replaced hy4-flash as EFFICIENT_MODEL (user). Trial on verdigris-datalog P13: read-only plan 36s/$0.012 vs deepseek-v4.1-flash#low 217s/$0.029 on the same prompt (ember plan better: resolved a lint question with evidence). Edits J5 retry (repaired a 143-error tree left by iceman-free) 470s/$0.071, J6 398s/$0.056, J7 259s/$0.025, J8 253s/$0.031; all verified first try, no fix rounds. hy4-flash stays usable as a manual fallback. Details: `verdigris-datalog/.local-run/orchestrator/2026-12-12-datalog-line/plan.md`.
+- muse-ember-1.1 paid (opencode-go, 2026-12-17): replaced hy4-flash as EFFICIENT_MODEL (user). Trial on one real job: read-only plan 36s/$0.012 vs deepseek-v4.1-flash#low 217s/$0.029 on the same prompt (ember plan better: resolved a lint question with evidence). Edits J5 retry (repaired a 143-error tree left by iceman-free) 470s/$0.071, J6 398s/$0.056, J7 259s/$0.025, J8 253s/$0.031; all verified first try, no fix rounds. hy4-flash stays usable as a manual fallback.
 
 - muse-ember-1.1-free (2026-12-13): new; both ids answer. Standard plan eval (2026-12-05 prompt): 28s, best answer so far (compiles, #[from] source, matches! asserts, loaded lele skills first, stayed in cwd); iceman-free took 179s same day. Only a short plan job measured: record step times on its first edit jobs. Details: `[R] Rust/.local-run/orchestrator/2026-12-13-ember-eval/`.
 
-- Throttling (2026-12-12): subq-savant-1.4-free answered but slowed to ~8 min/step in the afternoon (verdigris-datalog P5-C8: 2 h, only a red test written). No error message: only the step times showed it. That is a rate limit; switch models.
+- Throttling (2026-12-12): subq-savant-1.4-free answered but slowed to ~8 min/step in the afternoon (one edit job: 2 h, only a red test written). No error message: only the step times showed it. That is a rate limit; switch models.
 
 - FREE quota (2026-12-12): hy4-flash-free reported "Free usage limit reached … switch to OpenCode Go" (FreeLimitGoActiveError) mid-job, yet subq-savant-1.4-free, iceman-free and iceman-contributor-free all answered right after. That error is the model's own limit, not the workspace's.
 
@@ -105,7 +105,7 @@ until 7 days have passed (see "Read the log first"). Every orchestrator must log
   rate-limited when used heavily.
 - muse-spark-1.3-contributor (2026-11): cheap and clean on fully specified jobs; measure its
   time yourself.
-- muse-spark-1.3-contributor (2026-11-30, verdigris branch merges): 2 of 4 jobs ended the
+- muse-spark-1.3-contributor (2026-11-30, branch merges): 2 of 4 jobs ended the
   turn while its own `just t` ran in the background, despite the brief forbidding it. Brief it
   to run the full suite in the FOREGROUND with the max timeout; on an early hand-back, wait for
   the test process to end, then resume the session.

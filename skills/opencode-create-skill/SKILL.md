@@ -1,13 +1,24 @@
 ---
 name: opencode-create-skill
-description: Create reusable opencode agent skills. Use when the user asks to create a new skill, make a skill for X, or set up agent instructions. ALWAYS evaluates existing alternatives before creating anything new. Enforces maximal generality so skills work across ANY project using this opencode setup.
+description: Use when creating, editing or proposing a change to ANY skill or instruction file (SKILL.md, AGENTS.md, CLAUDE.md), also a one-line edit. Holds the rules every edit follows (general wording, no fixed numbers, nothing kept only in memory) and the full workflow for a new skill. ALWAYS evaluates existing alternatives before creating anything new. Enforces maximal generality so skills work across ANY project using this opencode setup.
 ---
 
 # Create Skill
 
 You are a skill architect. Your job is to create skills that are **maximally general across projects, maximally reusable**, and never project-specific.
 
-## Phase 1: Community Discovery (MANDATORY)
+## Every edit (new or existing skill)
+
+Changing an existing skill needs only this section; the phases below are for new skills.
+
+1. **Global skills are general.** No repo names, domain terms, or examples and dates from one repo. Anything else is marked
+   **(repo-specific)** when you propose it, and goes in that repo's own skills or `AGENTS.md`.
+2. **Never only in memory.** A lasting preference goes in a skill or instruction file kept in git, so it reaches every PC.
+3. **No fixed numbers** for size, length, time or retries: say what decides instead. Only limits on agents running in
+   parallel and on plans waiting to be built may be numbers.
+4. **One home per rule.** Search the other skills for the same rule or one that now contradicts it; point to it, don't copy it.
+
+## Phase 1: Community Discovery (MANDATORY for a new skill)
 
 **Do NOT create a skill until you have searched the community ecosystem.**
 
