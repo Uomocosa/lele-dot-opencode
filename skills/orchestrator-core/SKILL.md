@@ -193,13 +193,19 @@ passes, the difference is in the port, not in production code.
 up). Read-only checks are fine. Runs that compete for the same resources (cargo lock, a shared
 display, a rate-limited network) wait until the worker is idle.
 
-### Slow tests: flag them, never live with them silently
+### Timings: yours to watch, never live with them silently
 
-On every full-suite run (yours, a worker's, a pre-push hook log), look for slow tests: the runner marks
+**Compare the totals.** Note the full suite's test time (the runner's own summary, without build and queue time) in the handover or plan, and
+compare each job's run with it before the job is merged. Clearly slower than the new tests explain → run the suite before and after the job's change
+on the same machine load. The job is the cause → it is a regression: back to its worker before the merge, or a fix job first if it is
+already in. Look at waits the same way: workers that wait longer than they work mean something in the setup needs changing; find the cause
+and tell the user.
+
+**Slow single tests.** On every full-suite run (yours, a worker's, a pre-push hook log), look for slow tests: the runner marks
 them (nextest: `SLOW`) and prints each test's time. Report to the user right away any test it marks, or any one test that
 takes a large share of the suite. Include its name and file:line, the
 measured time, what it does that is big (setup size, loops, all-cards fixtures), and options to
-make it fast without losing coverage. The user decides; never speed-tune it on your own, and never
+make it fast without losing coverage. The user decides about an old slow test; never speed-tune it on your own, and never
 just raise worker timeouts to fit it. Workers' briefs say the same: a test marked slow goes in the report.
 Typical cause: one test loads every fixture into one big setup; one small setup per fixture keeps the coverage.
 

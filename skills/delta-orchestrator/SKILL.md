@@ -71,7 +71,7 @@ after a step to report or ask whether to go on. Ask the user only what is theirs
 with every job that doesn't depend on the answer.
 
 **Keep a handover**, `<work dir>/handover.md`, only what the next conversation needs to go on: done, running jobs with their thread ids, next jobs with
-their plan files, later jobs and what they wait for, decisions, questions, problems. Update it whenever a job starts or is
+their plan files, later jobs and what they wait for, decisions, questions, problems, the full suite's last test time (`orchestrator-core` "Timings"). Update it whenever a job starts or is
 merged. Context size is then no reason to stop: after a compaction, or in a new conversation, load this skill, read the
 handover and go on.
 
@@ -97,11 +97,12 @@ handover and go on.
 5. **Refresh**: merge the parent INTO the child; the edit agent rejoins, resolves every conflict and re-runs the checks.
    Conflicts are solved here, never in the shared folder.
 6. **Merge and commit**, from the merge to the commit under one lock, so another orchestrator's job can't end up in yours:
-   `flock "$(git rev-parse --absolute-git-dir)/orchestrator.lock" bash <work dir>/merge-<job>.sh`. The script, in the
+   `flock -o "$(git rev-parse --absolute-git-dir)/orchestrator.lock" bash <work dir>/merge-<job>.sh`. The script, in the
    shared folder: stop if the folder isn't clean or HEAD isn't the commit the child was refreshed with → merge the child into
    your thread → stop on an empty `worktrees` or any `text_conflicts` (`delta` §2) → wait until the files have arrived → commit
    (the hooks check it). Then check `git show --stat`: exactly the job's files, and `delta blame` on one of them names the worker's
-   thread. A red hook goes back to the edit agent; take the job's files out of the shared folder again before you let
+   thread. `flock -o` matters: without it a background program the script starts (a mount, a server) keeps the lock
+   and blocks every later merge. A red hook goes back to the edit agent; take the job's files out of the shared folder again before you let
    the lock go.
 
 HEAD moved since the refresh (another job landed first) → let the lock go, refresh the child again and re-run its checks.

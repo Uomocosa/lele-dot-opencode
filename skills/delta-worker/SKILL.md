@@ -25,7 +25,7 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   `tail`/`head`/`grep`; append `2>&1` and read the whole output.
 - **Before you report, run the checks the commit hooks would run**: format, clippy, lint, then the whole fast suite once
   (Rust repos: `just fmt`, `just clippy`, `just lint`, `just test`). No git hooks exist in your checkout, so nothing
-  else catches it. All green, or the report says what is red.
+  else catches it. All green, or the report says what is red. The report gives the suite's own test time (the runner's summary line).
 - **A second problem** found on the way: label it, record it with a proposed solution, leave it alone. Fix it only if it is a
   blocker for your job, a regression you caused, or your own goal isn't met.
 - **A test still fails after a fix you expected to work**: stop and report what you expected, what happened, and your
