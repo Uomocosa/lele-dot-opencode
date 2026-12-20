@@ -1,6 +1,6 @@
 ---
 name: basics-pattern-rs
-description: Use when a Rust crate has (or is about to get, or is about to drop) `__basic__/` folders — the container pattern for behaviour-free types (role files like `enums.rs`, `structs.rs`, `constants.rs`), its private mount and flat re-exports, graduation of a type to its own file, and how to opt a crate out of the pattern (flat domains). Optional per crate: a crate uses it only if its lele.toml enables `container_placement`.
+description: "Use when a Rust crate has (or is about to get, or is about to drop) `__basic__/` folders — the container pattern for behaviour-free types (role files like `enums.rs`, `structs.rs`, `constants.rs`), its private mount and flat re-exports, graduation of a type to its own file, and how to opt a crate out of the pattern (flat domains). Optional per crate: a crate uses it only if its lele.toml enables `container_placement`."
 ---
 
 # basics-pattern-rs

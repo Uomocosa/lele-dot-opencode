@@ -5,7 +5,7 @@ description: The ONLY place model ids live — one row per model with its tier (
 
 # Model roster
 
-Every orchestrator and loop skill names a **tier**, never a model id. To change a model
+Every orchestrator skill names a **tier**, never a model id. To change a model
 everywhere, edit this table. The user's wish: **FREE as much as possible, EFFICIENT often.**
 The orchestrator itself does the judging; there is no "smart" worker tier (user, 2026-12-19).
 
