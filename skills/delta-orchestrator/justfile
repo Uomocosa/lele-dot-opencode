@@ -26,7 +26,21 @@ worker $JOB $PROMPT="":
         mv "$D/child-$JOB.id.new" "$D/child-$JOB.id"; exec 9>&-
       fi
       build=$BUILD_DIR$JOB
-      if [ ! -d "$build" ]; then rm -rf "$build.new"; cp -a --reflink=auto "$SEED" "$build.new"; mv "$build.new" "$build"; fi
+      if [ ! -d "$build" ]; then
+        # Take over the build folder of a merged job (its commit is in the history) that doesn't run; under the merge lock, a merge may be using it
+        exec 9>"$(git rev-parse --absolute-git-dir)/orchestrator.lock"; flock 9
+        for msg in "$D"/msg-*.txt; do
+          old=${msg##*/msg-}; old=${old%.txt}
+          if [ "$old" != "$JOB" ] && [ -d "$BUILD_DIR$old" ] && ! systemctl --user is-active -q "$UNIT-$old" &&
+            git log -300 --format=%s | grep -Fx -- "$(head -n 1 "$msg")" >/dev/null; then
+            # Old dates on Cargo's records: it rebuilds the repo's own code, never runs the old job's; dependencies stay
+            find "$BUILD_DIR$old" -path '*fingerprint/*' -name 'dep-*' -exec touch -d @0 {} +
+            mv -T "$BUILD_DIR$old" "$build"; echo "build folder: taken over from $old"; break
+          fi
+        done
+        exec 9>&-
+      fi
+      if [ ! -d "$build" ]; then rm -rf "$build.new"; cp -a --reflink=auto "$SEED" "$build.new"; mv "$build.new" "$build"; echo "build folder: copied"; fi
       just -f "{{justfile()}}" _start "$JOB" "$HOME/.cache/pi-start" "$build" "/delta-join $(cat "$D/child-$JOB.id")" \
         "$UNIT/$JOB: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then: ${PROMPT:-read and do $D/brief-$JOB.md}"
     fi

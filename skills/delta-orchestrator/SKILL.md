@@ -143,6 +143,7 @@ Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-
   files: the answer is their final message; save it in the work dir. The shared folder may move on meanwhile, so they cite the commit they read.
 - **Build dir: one per worker, never shared.** With a shared one the build tool can take another worker's build for its own and the
   tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. The first build in a new copy is slow.
+  `worker` takes over the folder of a merged job and copies `SEED` only when there is none: leave merged jobs' folders in place while jobs are left to start.
 - A child merges only into its own parent, but that conversation needn't be running: children of an ended session
   merge with `--into <their old parent>` (tested after a reboot, 2026-12-19). Its files are in the shared folder.
 
