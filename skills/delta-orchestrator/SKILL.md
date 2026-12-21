@@ -30,7 +30,7 @@ conversation's epic.
 
 The user starts it from the phone or desktop in the shared folder (one Remote Control service per folder). Then:
 
-1. Name your Delta thread: `python3 <this skill's folder>/scripts/title.py "<epic>"`, else it stays "Recorded conversation".
+1. Name your Delta thread: `title "<epic>"` (§4), else it stays "Recorded conversation". Put the id it prints in `<work dir>/parent.id`.
    Never append records as `claude-code` yourself: that breaks the plugin's sequence.
 2. `git status --porcelain` is empty, the branch is `<int>`, and the hooks exist:
    `ls "$(git rev-parse --git-path hooks)/pre-commit"`; missing → the repo's hook setup. Not clean → find out whose work it is
@@ -87,11 +87,10 @@ handover and go on.
 2. **Edit**: a fresh edit agent implements the plan file, asking its author with
    `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite),
    fixes its own blockers, regressions and unmet goals, records the rest, and writes its report.
-3. **Merge and commit**: `<this skill's folder>/scripts/merge-job.sh <work dir> <job>`, from the shared folder. It takes the lock,
+3. **Merge and commit**: `merge <job>` (§4), after writing the commit message in `msg-<job>.txt`. It takes the lock,
    brings the child up to date, compiles it, merges and commits. Read its last line:
-   - `MERGED`: go on with the next job. No review, no second suite run. Create the next job's thread only now: made earlier, it starts from uncommitted files.
-   - `CONFLICT`: the edit agent rejoins, resolves every conflict in its copy and re-runs the checks; then run the script again. Conflicts are
-     never solved in the shared folder.
+   - `MERGED`: go on with the next job. No review, no second suite run. To chain: `merge a && worker b`.
+   - `CONFLICT`: the edit agent rejoins and follows `delta-worker` "After a refresh"; then merge again. Conflicts are never solved in the shared folder.
    - `SLOWER`: the suite's time jumped: `orchestrator-core` "Timings".
    - anything else: nothing was committed, or the line says where it stopped. A red hook goes back to the edit agent; take the job's
      files out of the shared folder again.
@@ -111,53 +110,40 @@ A job that others will build on (a shared mechanism): ask the advisor for an ear
 ### A push
 
 Merge often, push once per milestone (`orchestrator-core` §1b says when): the push runs the full suite and is the slowest
-step. First run only the ignored `known bug:` tests and re-enable those that pass. Then start one land worker: the §4 command
-without `/delta-join`, started in the push clone. It follows the repo's `land` skill: it pushes one fixed commit from that
+step. First run only the ignored `known bug:` tests and re-enable those that pass. Then start one land worker: `land` (§4), with the
+repo's land brief in `brief-land.md`. It follows the repo's `land` skill: it pushes one fixed commit from that
 separate clone, so you go on merging meanwhile. One push at a time, also between orchestrators. Red → nothing is pushed; it names the job
 responsible and you start a fix job.
 
 ## 4. Starting a worker
 
-Workers are background commands: no tmux, no launch scripts. Delta keeps every conversation and file, so a reboot or
-a crash only means starting the worker again.
+Workers are background commands: no tmux, no launch scripts of your own. Delta keeps every conversation and file, so a reboot or
+a crash only means starting the worker again. The commands are `just` recipes; run them from the shared folder:
 
 ```bash
-P=<parent thread id>   # this conversation's thread: title.py (§2) prints it
-C=$(delta --json thread create --source orchestrator --external-id "<epic>-<job>-$(date +%s)" --parent "$P" \
-      --name "<epic>/<job>" --isolated-worktrees | python3 -c 'import json,sys;print(json.load(sys.stdin)["thread_id"])')
-[ -n "$C" ] || { echo "no thread id"; exit 1; }
-D=<absolute work dir>
-systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<epic>-<job> --slice=agents.slice \
-  -p CPUWeight=1 -p IOWeight=1 -p Nice=19 -p IOSchedulingClass=idle \
-  -p StandardOutput=file:$D/<job>.out -p StandardError=file:$D/<job>.err \
-  --setenv=CARGO_TARGET_DIR=$HOME/.cache/cargo-target/<repo>-<epic>-<job> \
-  bash -c 'export PATH="$HOME/.local/share/fnm:$HOME/.local/bin:$PATH"; eval "$(fnm env)"; . ~/.profile >/dev/null 2>&1
-    mkdir -p ~/.cache/pi-start && cd ~/.cache/pi-start && exec pi -p --approve --model "$0" "$@" </dev/null' \
-  <model> "/delta-join $C" "<epic>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then read and do <brief file>"
+export D=<absolute work dir>; J=<this skill's folder>/justfile
+just -f $J                                  # lists the commands
+just -f $J worker <job>                     # creates the job's thread, starts a worker on brief-<job>.md, waits for it
+just -f $J worker <job> "<prompt>"          # another round: same thread, files and conversation
+just -f $J merge <job> && just -f $J worker <next job>
+just -f $J look <job>                       # prints the path of a job's files, mounted for an hour
+just -f $J land <n> <commit> "<milestone>"  # push worker, in the push clone
 ```
 
-- Run it with the Bash tool's `run_in_background` and the maximum timeout. You are told when the worker exits, with or
-  without a report, also when you are idle.
-- **Several workers at once**: don't write the command out per worker. Start them all in one foreground loop over the job
-  names, without `--wait`; then one short background command per worker, so each wakes you on its own:
-  `while systemctl --user is-active -q <epic>-<job>; do sleep 5; done; tail -n 5 $D/<job>.out $D/<job>.err; ls -la <report>`.
-- If the wait times out first, the worker keeps running: wait again on
-  `systemctl --user is-active <epic>-<job>`.
+Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-<job>.txt`, `report-<job>.md`, and `merge.env` with the settings
+(the repo's `delta-repo-notes` has its values): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY` (6G; 3G while the user
+is gaming, see `playing`), `SEED` (the push clone's warm build folder), `PUSH` (the push clone), `BUILD_DIR`, and what `scripts/merge-job.sh` names.
+
+- Run `worker`, `merge` and `land` with the Bash tool's `run_in_background` and the maximum timeout, one command per worker. You are told when
+  it exits, also when you are idle.
+- If the wait times out first, the worker keeps running: `worker <job>` again, without a prompt, only waits.
 - **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
   the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
-- **Another round = join again** with the same `$C` and a new one-line prompt (about 10 s): files and conversation are
-  there. The old Pi session file can't be resumed, its checkout is deleted on exit.
-- You can't steer a worker while it runs. Stop it with `systemctl --user stop <epic>-<job>`, then rejoin with the correction.
-- To look at a child's files yourself: the mount command never exits, so never run it in `$(...)` or a pipe. Start
-  `delta --json thread mount --owner look "$C" > $D/look-<job>.log` with `run_in_background`, then read the path from that
-  log. Stop it when you are done looking.
+- You can't steer a worker while it runs. Stop it with `systemctl --user stop <UNIT>-<job>`, then another round with the correction.
 - **Read-only workers (scans, plans) run in opencode**, as `opencode-orchestrator` launches them, with `--agent plan`, in the shared folder. They can't write
   files: the answer is their final message; save it in the work dir. The shared folder may move on meanwhile, so they cite the commit they read.
 - **Build dir: one per worker, never shared.** With a shared one the build tool can take another worker's build for its own and the
-  tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. Seed it from the push clone's warm
-  one with `cp -a --reflink=auto` (`-a` keeps file times, which decide what is rebuilt); the first build in a new copy is slow. Memory cap,
-  once per boot: `systemctl --user set-property --runtime agents.slice MemoryHigh=6G CPUWeight=1 IOWeight=1`
-  (3G while the user is gaming, see `playing`).
+  tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. The first build in a new copy is slow.
 - A child merges only into its own parent, but that conversation needn't be running: children of an ended session
   merge with `--into <their old parent>` (tested after a reboot, 2026-12-19). Its files are in the shared folder.
 
@@ -191,5 +177,5 @@ once ran a whole test suite and pasted 300 KB into a brief).
 - Show code previews (before/after) when proposing a change, and code snippets when reporting one.
 - Domain-rule questions are never the user's: settle them from the source. Mirror the source's structure; a stopgap
   is told to the user first.
-- No new CLI flags, commands, binaries or recipes without asking. No AI attribution in commits.
+- New or changed flags, commands, recipes and scripts, also in the work dir: global instructions, "ask first". No AI attribution in commits.
 - Extend an existing test before adding a new one; see it red first.

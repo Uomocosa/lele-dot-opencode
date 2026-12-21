@@ -1,0 +1,91 @@
+# The orchestrator's commands. From the shared folder: export D=<absolute work dir>; just -f <this file> <command>
+# Settings per epic: $D/merge.env (delta-orchestrator §4). Files per job: brief-, report-, msg-<job>.md/.txt, child-<job>.id.
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+[private]
+default:
+    @just -f "{{justfile()}}" --list --unsorted
+
+[doc('Create the job thread if needed, start its worker and wait. PROMPT = another round. Already running = only wait.')]
+[no-cd]
+worker $JOB $PROMPT="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    . "$D/merge.env"
+    unit=$UNIT-$JOB
+    if systemctl --user is-active -q "$unit"; then
+      [ -z "$PROMPT" ] || { echo "STOPPED: $unit still runs, it can't take a new prompt"; exit 1; }
+    else
+      if [ ! -s "$D/child-$JOB.id" ]; then
+        # Under the merge lock: a thread made during a merge would start from uncommitted files
+        exec 9>"$(git rev-parse --absolute-git-dir)/orchestrator.lock"; flock 9
+        [ -z "$(git status --porcelain)" ] || { echo "STOPPED: the shared folder isn't clean"; exit 1; }
+        delta --json thread create --source orchestrator --external-id "$unit-$(date +%s)" --parent "$(cat "$D/parent.id")" \
+          --name "$UNIT/$JOB" --isolated-worktrees 9>&- |
+          python3 -c 'import json,sys;print(json.load(sys.stdin)["thread_id"])' >"$D/child-$JOB.id.new"
+        mv "$D/child-$JOB.id.new" "$D/child-$JOB.id"; exec 9>&-
+      fi
+      build=$BUILD_DIR$JOB
+      if [ ! -d "$build" ]; then rm -rf "$build.new"; cp -a --reflink=auto "$SEED" "$build.new"; mv "$build.new" "$build"; fi
+      just -f "{{justfile()}}" _start "$JOB" "$HOME/.cache/pi-start" "$build" "/delta-join $(cat "$D/child-$JOB.id")" \
+        "$UNIT/$JOB: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then: ${PROMPT:-read and do $D/brief-$JOB.md}"
+    fi
+    just -f "{{justfile()}}" _wait "$JOB"
+
+[doc('Merge a finished job into the shared folder and commit it. Fails unless MERGED, so: merge a && worker b')]
+[no-cd]
+merge $JOB:
+    @"{{justfile_directory()}}/scripts/merge-job.sh" "$D" "$JOB"
+
+[doc("Print the path of a job's files; they stay mounted for an hour")]
+[no-cd]
+look $JOB:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    log=$D/look-$JOB.log; rm -f "$log"
+    setsid timeout 1h delta --json thread mount --owner "look-$JOB" "$(cat "$D/child-$JOB.id")" >"$log" 2>/dev/null </dev/null &
+    for _ in $(seq 40); do grep -q '"directory"' "$log" 2>/dev/null && break; sleep 1; done
+    python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["worktrees"][0]["directory"])' "$log"
+
+[doc('Start the land worker for milestone N in the push clone and wait')]
+[no-cd]
+land $N $COMMIT $MILESTONE:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    . "$D/merge.env"
+    just -f "{{justfile()}}" _start "land-$N" "$PUSH" "" \
+      "You are $UNIT/land-$N. Read and do $D/brief-land.md. Number <n> = $N. Commit: $COMMIT. Milestone: $MILESTONE"
+    just -f "{{justfile()}}" _wait "land-$N"
+
+[doc("Name this conversation's Delta thread and print its id")]
+[no-cd]
+title $EPIC:
+    @python3 "{{justfile_directory()}}/scripts/title.py" "$EPIC"
+
+# One Pi worker as a low-priority user unit: <job> <folder> <build dir or ""> <prompts...>
+[private]
+[no-cd]
+[positional-arguments]
+_start JOB DIR BUILD +PROMPTS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    . "$D/merge.env"
+    job=$1 dir=$2 build=$3; shift 3
+    mkdir -p "$dir"; : >"$D/$job.out"; : >"$D/$job.err"
+    systemctl --user set-property --runtime agents.slice MemoryHigh="$MEMORY" CPUWeight=1 IOWeight=1
+    systemd-run --user --collect --quiet --expand-environment=no --unit="$UNIT-$job" --slice=agents.slice \
+      -p CPUWeight=1 -p IOWeight=1 -p Nice=19 -p IOSchedulingClass=idle -p WorkingDirectory="$dir" \
+      -p StandardOutput="file:$D/$job.out" -p StandardError="file:$D/$job.err" ${build:+--setenv=CARGO_TARGET_DIR="$build"} \
+      bash -c 'export PATH="$HOME/.local/share/fnm:$HOME/.local/bin:$PATH"; eval "$(fnm env)"; . ~/.profile >/dev/null 2>&1
+        exec pi -p --approve --model "$0" "$@" </dev/null' "$MODEL" "$@"
+    echo "started $UNIT-$job"
+
+[private]
+[no-cd]
+_wait $JOB:
+    #!/usr/bin/env bash
+    . "$D/merge.env"
+    while systemctl --user is-active -q "$UNIT-$JOB"; do sleep 5; done
+    echo "== $JOB exited"; tail -n 5 "$D/$JOB.out" "$D/$JOB.err"
+    [ -s "$D/report-$JOB.md" ] || { echo "NO REPORT: $D/report-$JOB.md"; exit 1; }
+    ls -la "$D/report-$JOB.md"
