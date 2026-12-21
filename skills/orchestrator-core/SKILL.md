@@ -131,7 +131,8 @@ plan or a read-only worker's report, and open only the lines that decide the des
   current code, open questions. Do NOT write the expected solution (names, values, design) unless
   it was decided with the user — then say "Design (decided)". Tell the worker to confirm or
   contradict each pointer with evidence.
-- **Open question → give the source and the question, not your conclusion.** The worker answers from the source, you check
+- **A decision about a domain rule stands next to the sentence that proves it.** No such sentence → write it as a question, with
+  the source and without your conclusion. The worker answers from the source, you check
   the answer. If the brief, the source and existing code disagree, the worker stops and reports.
 - **Evidence rule**: every claim about existing code cites a `file:line` the worker actually read.
 - **Domain rules first** (projects with a rulebook): before writing ANY brief — a new job, a retry,
