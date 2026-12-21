@@ -56,7 +56,7 @@ When a worker fails (wrong result, stuck, or "blocked"), after the FIRST failure
 3. The retry runs on EFFICIENT_MODEL (a FREE_MODEL failure moves up to it).
 4. **Rounds: judge progress, not a count.** The worker reports after every round and you decide what happens next.
    Log one line per round: what was wrong, what changed.
-   - No blocker, regression or unmet goal left → done. Known bugs and follow-ups are recorded, they never cost a round, also when the review says "fix first".
+   - No blocker, regression or unmet goal left → done.
    - A fix for a known bug that brings a blocker → take the fix out and record the bug; don't repair the repair.
    - New ones of those three, or fewer than before → another round with a sharper brief.
    - The SAME problem is back after a fix → a fresh view first (step 1, or a read-only BACKUP_MODEL worker that finds out why: another model sees other things),
@@ -92,7 +92,7 @@ The orchestrator splits the work; a worker never gets more than one job.
 
 - **One job = one result, one commit.** If its goal needs an "and", split it. A shared mechanism and the feature
   that uses it are two jobs, mechanism first. A brief that says "commit 1, then 2" is two briefs.
-- Other problems found on the way are labelled, recorded and left alone, unless they are blockers.
+- Other problems found on the way: `definition-work-terms`.
 - Plan-sized requests: a read-only plan worker, then one editing job per commit of
   that plan, each with its own leash (the exact files of that commit).
 - After every job the orchestrator reads the diff before the next job starts. A worker that

@@ -30,6 +30,9 @@ Take the first row that fits:
 
 - **Record, don't chase.** Build the main result correctly. A rarer case that is still wrong then is recorded, and the work goes on: a late
   fix for a small problem often brings a bigger one. Never silent, always allowed when recorded.
+  A known bug gets no round and no job of its own: only the user turns it into a job.
+  "A later job may need this" is not a blocker yet: record it, and name it in that job's brief. That job fixes the
+  smallest part if its own goal fails without it.
 - **The label decides, not the tone of a review.** "Fix first" on a known bug or a follow-up still means: record it. In doubt between
   two labels, take the lower one. Don't add small things to a round because it runs anyway.
 - **Who decides**: whoever finds the problem labels it and proposes a solution; the orchestrator confirms the label. A
@@ -46,6 +49,7 @@ A red test of the real scenario, ignored with its reason. Rust:
 Other languages: the test framework's "expected failure" or skip, with the same text.
 
 - See it fail for the right reason before ignoring it.
+- Every editing job does this, a refactor too: a brief never rules it out. A line in a report alone is not recorded.
 - The list of known bugs is a search for `known bug:`; keep no second list.
 - Agents that may not edit (plan, review) describe the test in their report; the job's editor adds it.
 - An ignored test doesn't say when it starts passing: before each milestone's push, run only the ignored known bugs and
