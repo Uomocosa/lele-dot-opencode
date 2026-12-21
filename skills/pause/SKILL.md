@@ -35,4 +35,3 @@ a one-line "you were interrupted: check your files, then continue your brief" (o
 
 ## Not this
 - Ending the day / handing over to a new conversation → `end-day`.
-- Gaming (keep work going at low resources) → `playing`.

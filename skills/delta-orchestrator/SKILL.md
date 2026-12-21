@@ -131,8 +131,7 @@ just -f $J land <n> <commit> "<milestone>"  # push worker, in the push clone
 ```
 
 Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-<job>.txt`, `report-<job>.md`, and `merge.env` with the settings
-(the repo's `delta-repo-notes` has its values): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY` (6G; 3G while the user
-is gaming, see `playing`), `SEED` (the push clone's warm build folder), `PUSH` (the push clone), `BUILD_DIR`, and what `scripts/merge-job.sh` names.
+(the repo's `delta-repo-notes` has its values): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY` (6G), `SEED` (the push clone's warm build folder), `PUSH` (the push clone), `BUILD_DIR`, and what `scripts/merge-job.sh` names.
 
 - Run `worker`, `merge` and `land` with the Bash tool's `run_in_background` and the maximum timeout, one command per worker. You are told when
   it exits, also when you are idle.

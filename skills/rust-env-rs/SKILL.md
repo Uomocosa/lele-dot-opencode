@@ -102,8 +102,7 @@ path = "junit.xml"
 **Timings:** junit writes `<workspace>/target/nextest/default/junit.xml` on every run (also hook runs,
 whose output prek hides); last run only. Read it for slow (>60 s, or >25% of the suite) and flaky tests.
 
-**Machine share:** agents build at low priority (`nice -n 19 ionice -c3`, and opencode workers in a
-capped user scope, see opencode-orchestrator); `.cargo/config.toml` keeps `jobs = 1`.
+**Machine share:** agents build at low priority (`nice -n 19 ionice -c3`); `.cargo/config.toml` keeps `jobs = 1`.
 
 ## 3. Hooks — `prek.toml` driving `just`
 

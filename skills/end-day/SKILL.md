@@ -28,14 +28,14 @@ Append to the task's `plan.md` (shared work dir `<repo>/.local-run/orchestrator/
 - Next jobs in order: <job id: one line; brief file if ready>
 - Decisions waiting for the user: <question + options + recommendation>
 - Lessons: <brief/tool lessons from today>
-- Machine: <gaming mode on/off; anything to restore>
+- Machine: <anything to restore>
 ```
 Also update the repo's TODO doc if a step was finished (commit it; no push).
 
 ## 4. Conversation starter
 Mode from the arguments: `--plan` (DEFAULT, also when no flag is given) or `--edit`.
 End with ONE fenced block the user can paste into a new session. Keep the user's standing instructions
-from today's request (model tier, push policy) in it. Mention gaming mode only if it is still on.
+from today's request (model tier, push policy) in it.
 
 ### `--plan` (default): plan first, no edits
 The next session reads, plans and shows code previews; it edits, commits, launches and pushes nothing
