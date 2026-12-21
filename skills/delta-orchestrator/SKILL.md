@@ -89,7 +89,7 @@ handover and go on.
    fixes its own blockers, regressions and unmet goals, records the rest, and writes its report.
 3. **Merge and commit**: `<this skill's folder>/scripts/merge-job.sh <work dir> <job>`, from the shared folder. It takes the lock,
    brings the child up to date, compiles it, merges and commits. Read its last line:
-   - `MERGED`: go on with the next job. No review, no second suite run.
+   - `MERGED`: go on with the next job. No review, no second suite run. Create the next job's thread only now: made earlier, it starts from uncommitted files.
    - `CONFLICT`: the edit agent rejoins, resolves every conflict in its copy and re-runs the checks; then run the script again. Conflicts are
      never solved in the shared folder.
    - `SLOWER`: the suite's time jumped: `orchestrator-core` "Timings".
@@ -133,7 +133,7 @@ systemd-run --user --wait --collect --quiet --expand-environment=no --unit=<epic
   --setenv=CARGO_TARGET_DIR=$HOME/.cache/cargo-target/<repo>-<epic>-<job> \
   bash -c 'export PATH="$HOME/.local/share/fnm:$HOME/.local/bin:$PATH"; eval "$(fnm env)"; . ~/.profile >/dev/null 2>&1
     mkdir -p ~/.cache/pi-start && cd ~/.cache/pi-start && exec pi -p --approve --model "$0" "$@" </dev/null' \
-  <model> "/delta-join $C" "<epic>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. Read and do <brief file>"
+  <model> "/delta-join $C" "<epic>/<job>: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then read and do <brief file>"
 ```
 
 - Run it with the Bash tool's `run_in_background` and the maximum timeout. You are told when the worker exits, with or

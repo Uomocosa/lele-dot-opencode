@@ -41,7 +41,8 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   - what changed, with a short code snippet (before/after) of each change that matters, and its `file:line`;
   - for each requirement in the brief: the code and the test that cover it, or "not covered" and why;
   - tests and checks run, with results; anything you could not do; open questions;
-  - every problem found, with its label, and for a known bug its ignored test and proposed fix.
+  - every problem found, with its label, and for a known bug its ignored test and proposed fix;
+  - a line `New folders: <each one, with its delta add result>`, or `New folders: none`. The merge script looks for it.
 - **Plan job**: only read (code, skills, sources, past threads); no edits, builds or merges. Two files: the report (what is needed to
   decide: verdict, what must change and why, sources, open questions, a short snippet where it helps) and `<report name>-details.md`
   (the full job plan, long previews, tables) for the agent that does the job. `file:line` for every claim.

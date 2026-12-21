@@ -3,9 +3,9 @@
 # Run it from the shared folder. The last line is the result: MERGED, CONFLICT, SLOWER, or why it stopped.
 #
 # Needs in <work dir>: parent.id, child-<job>.id (thread ids), msg-<job>.txt (commit message), report-<job>.md (with the test runner's
-# summary line, or "Suite: not needed" when no source file changed) and merge.env:
+# summary line, or "Suite: not needed" when no source file changed, and a "New folders: ..." line) and merge.env:
 #   CHECK='<command that compiles everything>'   PROTECTED='<files no job may change>'   SOURCES='<regex of source files>'
-#   BUILD_DIR='<build folder prefix; the job name is added>'
+#   BUILD_DIR='<build folder prefix; the job name is added>'   FORMAT='<command that formats the code>' (optional)
 # suite-time.txt holds the suite's last accepted test time in seconds; it is updated after each merge.
 set -uo pipefail
 D=$(realpath "$1") job=$2
@@ -28,6 +28,9 @@ w=json.load(open(sys.argv[1]))["worktrees"]
 print(sum(len(x["text_conflicts"]) for x in w)) if w else sys.exit(1)' "$3"
 }
 
+grep -qE '^[-* ]*New folders:' "$D/report-$job.md" ||
+  { echo "STOPPED: the report doesn't name its new folders ('New folders: ...', each with delta add, or 'none')"; exit 1; }
+
 # 1. The suite's time, from the job's own run
 took=$(sed -nE 's/.*Summary \[ *([0-9.]+)s\].*/\1/p' "$D/report-$job.md" | tail -1)
 no_suite=$(grep -c '^Suite: not needed' "$D/report-$job.md")
@@ -41,7 +44,7 @@ fi
 n=$(delta_merge "$C" "$P" "$D/merge-into-$job.json") || { echo "STOPPED: merging into the child failed"; exit 1; }
 [ "$n" = 0 ] || { echo "CONFLICT: $n file(s), see merge-into-$job.json"; exit 2; }
 
-# 3. Mount the child, compile the combined files there
+# 3. Mount the child, format and compile the combined files there
 log="$D/merge-mount-$job.log"; rm -f "$log"
 setsid delta --json thread mount --owner "merge-$job" "$C" >"$log" 2>/dev/null </dev/null &
 mount=$!
@@ -57,6 +60,10 @@ files=$(list "$K" | cut -c4-)
 (cd "$K" && echo "$files" | tr '\n' '\0' | xargs -0 grep -lE '^(<<<<<<<|>>>>>>>)' 2>/dev/null) && { echo "CONFLICT: markers left in the child"; exit 2; }
 if echo "$files" | grep -qE "$SOURCES"; then
   [ -n "$took" ] || { echo "STOPPED: source files changed, but the report has no suite run"; exit 1; }
+  if [ -n "${FORMAT:-}" ]; then # two jobs adding to one sorted list merge cleanly, but unformatted
+    (cd "$K" && bash -c "$FORMAT") >"$D/merge-format-$job.log" 2>&1 || { echo "STOPPED: formatting failed, see merge-format-$job.log"; exit 1; }
+    files=$(list "$K" | cut -c4-)
+  fi
   (cd "$K" && CARGO_TARGET_DIR="$BUILD_DIR$job" nice -n 19 bash -c "$CHECK") >"$D/merge-check-$job.log" 2>&1 ||
     { echo "STOPPED: doesn't compile with the jobs merged before it, see merge-check-$job.log"; exit 1; }
 fi
