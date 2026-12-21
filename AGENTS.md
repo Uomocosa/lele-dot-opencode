@@ -134,13 +134,14 @@ Whenever ANY response discusses code, behavior, structure, or a fix — in MOST 
 
 ---
 
-## CRITICAL: New CLI flags and commands — ask first, keep them few
+## CRITICAL: New CLI flags, commands and scripts — ask first, keep them few
 
-Never add a CLI flag, subcommand, binary or `just` recipe to our tools (lele-lint, lele-fmt,
-lele-release, justfiles, …) without discussing it with the user first and getting a yes. Prefer
-no new surface: reuse an existing flag or config field, or write a throwaway script under
-`.local-run/` (e.g. a one-off Python migration). A plan that needs one lists it under
-"New flags/commands" with why the alternatives don't work.
+Never add or change a CLI flag, subcommand, binary, `just` recipe or script (our tools, justfiles,
+skills, `.local-run/`, …) without discussing it with the user first and getting a yes. Prefer
+no new surface: reuse an existing flag, config field or recipe. Report every such change on its
+own, with its diff, not inside a list of other edits. A one-off command that is run once and not
+saved needs no approval. A plan that needs one lists it under "New flags/commands" with why the
+alternatives don't work.
 
 ## Shared work directory (orchestrator + workers)
 

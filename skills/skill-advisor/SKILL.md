@@ -43,7 +43,7 @@ Take the first that solves it:
 
 1. **Delete**: the rule changes nothing, is outdated, repeats another file, or does harm.
 2. **Shorten or reword**: a rule that is often broken is usually unclear or buried; say what to do, not what to avoid.
-3. **Automate**: a check a tool can make (linter, hook, script) replaces the text. New flags, commands or recipes: ask first.
+3. **Automate**: a check a tool can make (linter, hook, script) replaces the text. New or changed flags, commands, recipes and scripts: global instructions, "ask first".
 4. **Move**: general → skill; repo-specific → the repo's own skills, marked **(repo-specific)** in the proposal; this job only → its handover; a decision → the prompt.
 5. **Add**: only for a problem seen in two different jobs, or one costly failure. Shorten something else to make room.
 
