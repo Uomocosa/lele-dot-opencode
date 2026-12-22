@@ -23,8 +23,9 @@ newest; it links the older ones. Its "Check next time" table is your first task.
 | `python3 $T time <from> <to>` | where the workers' time went between two local times (`YYYY-MM-DDTHH:MM`): waiting, building, tests, model, suites |
 | `python3 -u $T follow <target>` | one line per event; run it with Monitor (30 min), re-arm on expiry: nothing is missed |
 
-- **Running conversation**: `stats` first, then `follow`. Tell the user what matters in one or two lines; look up the cause
-  before you explain an error.
+- **Running conversation**: `stats` first, then `follow` while the user is there. Tell them what matters in one or two lines, with the cause.
+- **Long run, user away**: check it every 55 minutes (the model's cache usually lasts an hour), starting the timer when a check starts. Write to
+  `notes.md` (§6); tell the user only what can't wait. When the run stops, stop the timer and write the report.
 - **Finished conversation**: `stats`, then `show` around what stands out. Worker conversations live elsewhere: read the
   reports, or ask them (`delta` skill).
 
@@ -80,8 +81,8 @@ Test a skill change in a NEW conversation with a plain starter: if the prompt re
 
 ## 6. Write the report
 
-`<workspace>/.local-run/orchestrator/<YYYY-MM-DD>-advisor-<watched>/report.md`, also when the run stops early. Never in the skills repo: that can be
-public. Short enough to read in one go:
+One run = one folder = one `report.md`: `<workspace>/.local-run/orchestrator/<YYYY-MM-DD-HHMM>-advisor-<watched>/` (when the run started), also when
+it stops early; notes from checks during the run go in `notes.md` beside it. Never in the skills repo: that can be public. Short enough to read in one go:
 
 - **Watched, compared with, measured with**: conversation ids, time windows, the commands; what is an estimate.
 - **Scoreboard**: the rows of the previous report, its numbers next to yours, so runs stay comparable.
