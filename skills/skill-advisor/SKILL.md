@@ -10,6 +10,9 @@ stop its workers or edit its files unless the user asks. The user steers it; you
 
 ## 1. Find and follow
 
+**Earlier reports first**: `ls <workspace>/.local-run/orchestrator/*-advisor-*/report.md` (workspace = the folder that holds the repos). Read the
+newest; it links the older ones. Its "Check next time" table is your first task.
+
 `T=<this skill's folder>/scripts/transcript.py` (reads local Claude Code transcripts, changes nothing in them):
 
 | Command | Gives |
@@ -17,6 +20,7 @@ stop its workers or edit its files unless the user asks. The user steers it; you
 | `python3 $T find <link, name or path>` | the transcript file; ask the user if several match |
 | `python3 $T stats <target>` | context over time, largest inputs, skills loaded, errors, slow steps |
 | `python3 $T show <target> [line] [chars]` | the conversation from that line on |
+| `python3 $T time <from> <to>` | where the workers' time went between two local times (`YYYY-MM-DDTHH:MM`): waiting, building, tests, model, suites |
 | `python3 -u $T follow <target>` | one line per event; run it with Monitor (30 min), re-arm on expiry: nothing is missed |
 
 - **Running conversation**: `stats` first, then `follow`. Tell the user what matters in one or two lines; look up the cause
@@ -50,7 +54,7 @@ Take the first that solves it:
 "Nobody broke it" doesn't prove a rule is useless: a removal is a trial. Note it, watch the next runs, put it back if the
 problem returns.
 
-Keep proposals in `skill-proposals.md` in the job's work dir, so the user can review them whenever they have time:
+Keep proposals in `skill-proposals.md` next to the report (§6), so the user can review them whenever they have time:
 
 ```
 ### P<n> <skill>: <delete | shorten | reword | automate | move | add> (<+/- lines>)
@@ -73,3 +77,15 @@ old text; agents started later get the new one.
   files, next steps, decisions, questions, oddities), confirm nothing runs, stop.
 
 Test a skill change in a NEW conversation with a plain starter: if the prompt repeats the rule, you can't tell which worked.
+
+## 6. Write the report
+
+`<workspace>/.local-run/orchestrator/<YYYY-MM-DD>-advisor-<watched>/report.md`, also when the run stops early. Never in the skills repo: that can be
+public. Short enough to read in one go:
+
+- **Watched, compared with, measured with**: conversation ids, time windows, the commands; what is an estimate.
+- **Scoreboard**: the rows of the previous report, its numbers next to yours, so runs stay comparable.
+- **Pain points and slow points**, most costly first, with evidence; **what went well**.
+- **Changes from earlier reports**: each one works, doesn't work, or can't tell yet, with the number.
+- **Check next time**: per change the number now, what it should become, and when to undo it.
+- **Earlier advisor work**: links.

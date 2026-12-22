@@ -25,7 +25,7 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   `tail`/`head`/`grep`; append `2>&1` and read the whole output.
 - **Before you report, run the checks the commit hooks would run**: format, clippy, lint, then the whole fast suite once
   (Rust repos: `just fmt`, `just clippy`, `just lint`, `just test`). No git hooks exist in your checkout, so nothing
-  else catches it. All green, or the report says what is red. The report gives the suite's own test time (the runner's summary line).
+  else catches it. Give the suite a time limit far above its own time: waiting for the build queue counts too. All green, or the report says what is red. The report gives the suite's own test time (the runner's summary line).
 - **A second problem** found on the way: label it, record it with a proposed solution, leave it alone. Fix it only if it is a
   blocker for your job, a regression you caused, or your own goal isn't met.
 - **A test still fails after a fix you expected to work**: stop and report what you expected, what happened, and your
@@ -55,6 +55,6 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   Tag each finding about how the code is written: `[rule broken: <skill>]`, `[rule unclear: <skill>]` or `[no rule]`.
 - **After a refresh** (the orchestrator tells you it merged the parent into your child): find every conflict
   marker (`grep -rln '^<<<<<<<' .`), resolve each keeping both sides' intent, update the report. Then the checks:
-  - both sides only added entries to a list (imports, exports, registries): format and compile;
+  - every conflict is two sides adding entries to a list (imports, exports, registries): format and compile, whatever else came in without a conflict;
   - anything else, or in doubt: all the checks above.
 - **A retry message** from the orchestrator replaces the parts of the brief it names; keep the rest.

@@ -90,7 +90,8 @@ handover and go on.
 3. **Merge and commit**: `merge <job>` (§4), after writing the commit message in `msg-<job>.txt`. It takes the lock,
    brings the child up to date, compiles it, merges and commits. Read its last line:
    - `MERGED`: go on with the next job. No review, no second suite run. To chain: `merge a && worker b`.
-   - `CONFLICT`: the edit agent rejoins and follows `delta-worker` "After a refresh"; then merge again. Conflicts are never solved in the shared folder.
+   - `CONFLICT`: another round; its prompt names the conflict file and `delta-worker` "After a refresh", nothing else: that rule decides which
+     checks run, and the suite time already in the report still counts. Then merge again. Conflicts are never solved in the shared folder.
    - `SLOWER`: the suite's time jumped: `orchestrator-core` "Timings".
    - anything else: nothing was committed, or the line says where it stopped. A red hook goes back to the edit agent; take the job's
      files out of the shared folder again.
