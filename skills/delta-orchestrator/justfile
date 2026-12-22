@@ -33,8 +33,10 @@ worker $JOB $PROMPT="":
           old=${msg##*/msg-}; old=${old%.txt}
           if [ "$old" != "$JOB" ] && [ -d "$BUILD_DIR$old" ] && ! systemctl --user is-active -q "$UNIT-$old" &&
             git log -300 --format=%s | grep -Fx -- "$(head -n 1 "$msg")" >/dev/null; then
-            # Old dates on Cargo's records: it rebuilds the repo's own code, never runs the old job's; dependencies stay
-            find "$BUILD_DIR$old" -path '*fingerprint/*' -name 'dep-*' -exec touch -d @0 {} +
+            # Old dates on Cargo's records of the repo's own crates: it rebuilds their code, never runs the old job's.
+            # Not on the others: Cargo would build dependencies with a build script again, and all that use them
+            cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys;[print(p["name"]) for p in json.load(sys.stdin)["packages"]]' |
+              while read -r crate; do find "$BUILD_DIR$old" \( -path "*/$crate/*/fingerprint/*" -o -path "*fingerprint/$crate-*" \) -name 'dep-*' -exec touch -d @0 {} +; done
             mv -T "$BUILD_DIR$old" "$build"; echo "build folder: taken over from $old"; break
           fi
         done
