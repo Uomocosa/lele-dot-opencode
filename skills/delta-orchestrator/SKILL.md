@@ -55,6 +55,7 @@ report, look at the lines a report points to.
   only to change it. Of an edit report you read the result, the problems and the open questions; the advisor reads the rest. Waiting is not a reason to read ahead.
 - **Go idle while workers run.** Nothing to decide → end your turn. Each worker's wait (§4) wakes you when it exits. No
   foreground wait loops.
+- **Look in on running workers now and then.** One that goes in circles is stopped: rethink the brief, don't let it go on.
 - **Plans: up to 3 at a time in progress or waiting for their edit job.** Start another only when one of them starts being
   built: a plan that waits goes out of date. Plan agents only read (code, skills, sources, past threads) and report or propose, with
   code previews. No edits, no builds, no trial merges; Delta doesn't enforce that, so the brief says it. A check that
