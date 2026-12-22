@@ -87,7 +87,7 @@ handover and go on.
 2. **Edit**: a fresh edit agent implements the plan file, asking its author with
    `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite),
    fixes its own blockers, regressions and unmet goals, records the rest, and writes its report.
-3. **Merge and commit**: `merge <job>` (§4), after writing the commit message in `msg-<job>.txt`. It takes the lock,
+3. **Merge and commit, always one job at a time**: finish a job's merge, conflicts included, before you start the next one. `merge <job>` (§4), after writing the commit message in `msg-<job>.txt`. It takes the lock,
    brings the child up to date, compiles it, merges and commits. Read its last line:
    - `MERGED`: go on with the next job. No review, no second suite run. To chain: `merge a && worker b`.
    - `CONFLICT`: another round; its prompt names the conflict file and `delta-worker` "After a refresh", nothing else: that rule decides which
