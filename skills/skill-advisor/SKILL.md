@@ -23,8 +23,9 @@ newest; it links the older ones. Its "Check next time" table is your first task.
 | `python3 $T time <from> <to>` | where the workers' time went between two local times (`YYYY-MM-DDTHH:MM`): waiting, building, tests, model, suites |
 | `python3 -u $T follow <target>` | one line per event; run it with Monitor (30 min), re-arm on expiry: nothing is missed |
 
-- **Running conversation**: `stats` first, then `follow` while the user is there. Tell them what matters in one or two lines, with the cause.
-- **Long run, user away**: check it every 55 minutes (the model's cache usually lasts an hour), starting the timer when a check starts. Write to
+- **Running conversation**: watch the start with `follow` (most problems show in the first steps) until the first workers run without trouble. Tell the
+  user what matters in one or two lines, with the cause.
+- **After that** check it every 55 minutes (the model's cache usually lasts an hour), starting the timer when a check starts. Write to
   `notes.md` (§6); tell the user only what can't wait. When the run stops, stop the timer and write the report.
 - **Finished conversation**: `stats`, then `show` around what stands out. Worker conversations live elsewhere: read the
   reports, or ask them (`delta` skill).
