@@ -53,8 +53,8 @@ report, look at the lines a report points to.
 - **Read only what the next step needs.** Start with the handover. Of a plan, read only the sections of jobs that can
   start now (`grep -n '^#'`, then those lines). Files written for agents (rule files, briefs) are passed by path: open one
   only to change it. Of an edit report you read the result, the problems and the open questions; the advisor reads the rest. Waiting is not a reason to read ahead.
-- **Go idle while workers run.** Nothing to decide → end your turn. Each worker's wait (§4) wakes you when it exits. No
-  foreground wait loops.
+- **Go idle while workers run.** Nothing to decide → end your turn. Each worker, merge and push runs in the background and wakes you when it exits.
+  Never `sleep` in the foreground: no notice reaches you until it ends.
 - **Look in on running workers now and then.** One that goes in circles is stopped: rethink the brief, don't let it go on.
 - **Plans: up to 3 at a time in progress or waiting for their edit job.** Start another only when one of them starts being
   built: a plan that waits goes out of date. Plan agents only read (code, skills, sources, past threads) and report or propose, with
