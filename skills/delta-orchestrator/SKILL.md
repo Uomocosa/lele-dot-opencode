@@ -7,7 +7,7 @@ description: Use when orchestrating work in a repo set up for Delta (delta.dev, 
 
 Load `orchestrator-core` and `delta` and follow them (role, brief, verify, decide, report), with the Delta specifics below
 instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Models:
-`model-roster`: scans and plans in opencode (FREE_MODEL first); edits, conflicts, the advisor and landing in Pi (EFFICIENT_MODEL).
+`model-roster`: scans and plans in opencode (FREE_MODEL first); edits, conflicts and landing in Pi (EFFICIENT_MODEL); the advisor is a Claude agent.
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
@@ -99,12 +99,13 @@ handover and go on.
 
 ### The advisor: one review per milestone
 
-When the milestone's jobs are merged, start ONE advisor (a fresh agent, child of your thread). Its brief: the commit the milestone started from, its
+When the milestone's jobs are merged, start ONE advisor: the Agent tool with `subagent_type: "advisor"` and no `model`. It works in the push clone, so never while a push
+runs, and the push waits for it. Its brief: the push clone, the shared folder, the commit the milestone started from and the one it ends at, its
 goals (one line per job), the jobs' reports, the sources that decide. It works as `delta-worker` "Milestone review" says: compares where the milestone
 started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
 
 Then you decide, from its page:
-- **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE fix job for all of them. The same advisor checks that fix only, not everything again.
+- **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE fix job for all of them. The same advisor checks that fix only, not everything again (SendMessage with the new commit).
 - **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push.
 
 A job that others will build on (a shared mechanism): ask the advisor for an early look at it while the next job starts. The merge doesn't wait for it.

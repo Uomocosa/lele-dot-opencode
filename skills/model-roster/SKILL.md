@@ -16,8 +16,9 @@ The orchestrator itself does the judging; there is no "smart" worker tier (user,
 | Worker runs in | Tiers, in order |
 |---|---|
 | opencode | FREE_MODEL → EFFICIENT_MODEL → BACKUP_MODEL |
-| Pi (Delta workers) | edits, conflicts, the advisor (reviews) and landing: EFFICIENT_MODEL → BACKUP_MODEL; small, fully specified edits: FREE_MODEL first. Scans and plans only read: run them in opencode, where the whole FREE list works |
+| Pi (Delta workers) | edits, conflicts and landing: EFFICIENT_MODEL → BACKUP_MODEL; small, fully specified edits: FREE_MODEL first. Scans and plans only read: run them in opencode, where the whole FREE list works |
 | Claude Code (claude-code-self-orchestrator) | the `haiku` row only |
+| Claude Code (the milestone advisor of `delta-orchestrator`) | the `advisor` row only |
 
 | Model | Tier | Use for | How much | On rate limit / quota reached |
 |---|---|---|---|---|
@@ -25,6 +26,7 @@ The orchestrator itself does the judging; there is no "smart" worker tier (user,
 | `opencode-go/muse-ember-1.1` | EFFICIENT_MODEL | multi-file mechanical jobs, applying an approved plan, verify workers; everything FREE does while FREE is limited | often | unavailable, no reply or throttled → BACKUP_MODEL. Limit or quota reached → **STOP**: tell the user the reset time |
 | `opencode-go/hy4-flash` | BACKUP_MODEL | any EFFICIENT job while EFFICIENT doesn't answer; a second opinion, read-only: the same problem is back after a fix, a FREE fan-out that contradicts itself | only for those | **STOP**: tell the user the reset time |
 | Claude Code `model: "haiku"`, `effort: "low"` | EFFICIENT_MODEL | claude-code-self-orchestrator runs only (FREE_MODEL → this) | as above | **STOP** |
+| Claude Code agent `advisor` (its file sets Opus 5.6, effort low) | none | the milestone review of `delta-orchestrator`, nothing else (user, 2026-12-23) | once per milestone, plus the check of its fixes | the same brief in Pi on EFFICIENT_MODEL, in a Delta child; tell the user |
 
 ### FREE list (in order)
 
