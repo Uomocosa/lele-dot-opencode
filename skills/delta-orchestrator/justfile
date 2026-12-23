@@ -78,7 +78,7 @@ land $N $COMMIT $MILESTONE:
 title $EPIC:
     @python3 "{{justfile_directory()}}/scripts/title.py" "$EPIC"
 
-# One Pi worker as a low-priority user unit: <job> <folder> <build dir or ""> <prompts...>
+# One worker (Pi, or Claude Code when MODEL is a claude-* model) as a low-priority user unit: <job> <folder> <build dir or ""> <prompts...>
 [private]
 [no-cd]
 [positional-arguments]
@@ -92,7 +92,9 @@ _start JOB DIR BUILD +PROMPTS:
     systemd-run --user --collect --quiet --expand-environment=no --unit="$UNIT-$job" --slice=agents.slice \
       -p CPUWeight=1 -p IOWeight=1 -p Nice=19 -p IOSchedulingClass=idle -p WorkingDirectory="$dir" \
       -p StandardOutput="file:$D/$job.out" -p StandardError="file:$D/$job.err" ${build:+--setenv=CARGO_TARGET_DIR="$build"} \
+      --setenv=RUN_CLAUDE="{{justfile_directory()}}/scripts/run-claude.sh" --setenv=SESSION="$D/$job.session" \
       bash -c 'export PATH="$HOME/.local/share/fnm:$HOME/.local/bin:$PATH"; eval "$(fnm env)"; . ~/.profile >/dev/null 2>&1
+        case "$0" in claude-*) exec "$RUN_CLAUDE" "$0" "$@" ;; esac
         exec pi -p --approve --model "$0" "$@" </dev/null' "$MODEL" "$@"
     echo "started $UNIT-$job"
 

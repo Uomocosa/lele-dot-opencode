@@ -26,6 +26,15 @@ Workers are ONLY Claude Code subagents started with the `Agent` tool. Never use 
 Shell calls in workers need the user's PATH prefix (see the global CLAUDE.md), **including
 `git commit` / `git push`**: the prek hooks call `just`.
 
+## In a repo set up for Delta
+
+Load `delta-orchestrator` and follow it instead of the sections below, with these differences:
+- `MODEL` in `merge.env` is the full id of the roster's Haiku row: its commands then start Claude Code in the job's copy instead of Pi.
+  That is this skill's EFFICIENT_MODEL, for edits, conflicts and landing. There is no BACKUP_MODEL: limit reached → stop and tell the user.
+- Scans and plans: free opencode models first, Haiku when all are limited.
+- Delta doesn't link these workers' lines to their conversation, and `thread ask` can't answer from it. Ask with another round (`worker <job> "<question>"`);
+  what must last goes in the report and the commit message.
+
 ## Launch and resume
 
 - Launch: `Agent({description, subagent_type, model, effort, run_in_background: false, prompt})`.
