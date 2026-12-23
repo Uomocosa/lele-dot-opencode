@@ -1,6 +1,6 @@
 ---
 name: lele-linter-change-rs
-description: Use when the user invokes /lele-linter-change-rs [opencode-orchestrator|claude-code-self-orchestrator] <plan> to make an already-planned change to lele-rust-linter (lele-lint, lele-bevy-lint, atomic-delegate-macros, lele-snake-case) and roll it out across every fleet repo. Orchestrator only — one worker changes the linter and self-lints, the orchestrator runs a fleet check, then several workers fix their assigned repos/crates and run gates only when the orchestrator grants a permit. Default setup is opencode-orchestrator.
+description: Use when the user invokes /lele-linter-change-rs [opencode-orchestrator|claude-orchestrator] <plan> to make an already-planned change to lele-rust-linter (lele-lint, lele-bevy-lint, atomic-delegate-macros, lele-snake-case) and roll it out across every fleet repo. Orchestrator only — one worker changes the linter and self-lints, the orchestrator runs a fleet check, then several workers fix their assigned repos/crates and run gates only when the orchestrator grants a permit. Default setup is opencode-orchestrator.
 ---
 
 # lele linter change (fleet rollout)
@@ -11,7 +11,7 @@ work, run the fleet check and hand out gate permits.
 
 ## 0. Inputs
 - **Setup** = the first argument if it is `opencode-orchestrator` or
-  `claude-code-self-orchestrator`, else `opencode-orchestrator`. Load that skill and follow
+  `claude-orchestrator`, else `opencode-orchestrator`. Load that skill and follow
   it for HOW to brief, launch, resume (`SendMessage` / opencode resume) and verify workers.
   This skill only says WHAT the steps are. Both setups support resuming a worker later, and
   permits depend on that. Model tier (orchestrator-core §0, model-roster): the linter change follows a

@@ -1,6 +1,6 @@
 ---
 name: orchestrator-core
-description: Shared rules for every orchestrator skill (opencode-orchestrator, claude-code-self-orchestrator) — the orchestrator role, the FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL tiers (model ids live in model-roster), briefing, verifying, deciding, quota and reporting. Loaded by those skills; not invoked on its own.
+description: Shared rules for every orchestrator skill (opencode-orchestrator, claude-orchestrator) — the orchestrator role, the FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL tiers (model ids live in model-roster), briefing, verifying, deciding, quota and reporting. Loaded by those skills; not invoked on its own.
 ---
 
 # How an orchestrator behaves
@@ -15,7 +15,7 @@ fill the gaps with your own taste, and review screenshots and videos yourself; d
 review never go to a worker.
 
 HOW a worker is launched, resumed and read is in the calling skill (`opencode-orchestrator` or
-`claude-code-self-orchestrator`). Everything else is here.
+`claude-orchestrator`). Everything else is here.
 
 **Load `definition-work-terms`**: epic, milestone, job, round, and which problems to fix now or record. Every plan, brief,
 report and review uses those names.
