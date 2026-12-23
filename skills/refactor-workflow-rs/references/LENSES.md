@@ -3,6 +3,15 @@
 Load the full section for any rule a proposal touches (`lele-lint --explain <CODE>`). For the
 `name` lens always read LELECORE001, LELE012, LELECORE010, LELE026, LELECORE009.
 
+## `repeat` (SMELLS S14)
+
+- **Same steps** — functions that differ in names, values or one inner step → one function, the difference as data or a passed
+  function (RATIONALE §1).
+- **Same literal** — a struct or expression spelled out in several files → the missing piece underneath, in the source's words (RATIONALE §22).
+- **Nearly the same** — list what differs between the copies before merging: a difference can be a bug in one of them, or a reason to keep them apart.
+- **Files that took everything** — a file that grew far beyond its neighbours usually holds several jobs → split by job.
+- **Tests** — the same scenario more than once, or the same long setup → SMELLS S9, S12.
+
 ## `lint`
 
 - Every finding cites its rule code; `judgement` when no rule covers it; prefix `baseline` for

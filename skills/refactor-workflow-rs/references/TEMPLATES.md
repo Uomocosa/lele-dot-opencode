@@ -16,12 +16,12 @@
 2. **Concept clusters** (only if the `name` lens found any) — e.g. `Thing` / `ThingEntry` /
    `store::Thing`: what each holds, merge or not, and why.
 
-3. **Out of scope** — findings needing a behaviour change, one line each.
+3. **Bugs found** (each a red test and its own commit) and **out of scope** (behaviour changes), one line each.
 
-4. **Batch 1 preview** — for every row: `file:line`, then literal `// before` / `// after` code,
-   including knock-on edits (imports, callers, tests, log parsers).
+4. **Preview** — per kind of change: one `file:line` with literal `// before` / `// after` code, the other places it applies to, and what it
+   costs behind it.
 
-5. **"Proceed with batch 1, or re-scope?"**
+5. **"Go on with batch 1, the whole plan, or re-scope?"**
 
 ## Next batch (after each green batch)
 
@@ -37,8 +37,7 @@ Next batch (<n>):
   |---|---|---|---|
 
 Batch <n> preview:
-  <for EVERY item: file:line, then literal `// before` / `// after` code,
-   including knock-on edits>
+  <per kind of change: file:line, literal `// before` / `// after` code, the other places>
 
 Proceed with batch <n>, or change the batch? (reply yes / re-scope / stop)
 ```

@@ -721,3 +721,24 @@ Finding duplicates (optional audits, not gates): per-test coverage with `cargo l
 Repo skills may name their concrete levels (e.g. verdigris-style for `MockGame`).
 
 Judgement only; not enforced. Related: §19, §20, SMELLS S12.
+
+## 22. Code that describes reads like its source; code that executes stays behind it
+
+Some code says *what is true* (definitions, rules, tables, configuration); the rest *makes it happen*.
+A person checks the first kind line by line against its source, and judges the second by its results.
+
+- **Descriptions use the source's own words** and are built from small pieces that combine. A name for one
+  special combination stays local, next to its use; when several files repeat it, propose sharing it.
+- **Bookkeeping, conversions and links that the engine can work out never show in a description.** If one
+  can't be written cleanly, a piece is missing underneath: propose that piece.
+- **A nicer description can cost something behind it.** Before changing the engine for it, say what is lost
+  there (a check, speed, a clear structure) and offer the nearest version that loses nothing.
+
+```rust
+// BAD: one constant per combination, and plumbing in the description
+rule(ORDER_CANCELLED_AFTER_PAYMENT, |order| refund(order.reload().handle().into()))
+// GOOD: small pieces in the source's words; the engine reloads the order itself
+rule(cancelled() & after(PAYMENT), |order| refund(order))
+```
+
+Judgement only. Related: §2, §3, §13.

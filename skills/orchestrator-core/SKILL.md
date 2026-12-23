@@ -242,4 +242,6 @@ revert. Tell the user the limit was hit and when it resets.
 - What you verified yourself vs. what is the worker's word.
 - Uncommitted changes left, deviations you accepted and why.
 - Known bugs recorded in this epic, each with its test and proposed fix; follow-ups.
+- Refactor candidates from the reviews and reports, grouped by repeated shape, the most repeated first, with one before/after each. The user
+  picks; what they pick is planned with the language's refactor skill.
 - Open decisions for the user, proposed skill/tool fixes, next step.

@@ -1,13 +1,12 @@
 ---
 name: refactor-workflow-rs
-description: Use when refactoring one or more Rust crates batch-by-batch with user approval — audits the named crates (or the whole workspace) through three lenses (lint findings, naming/vocabulary, abstraction depth), presents one table of at most 5 batches plus literal before/after code for batch 1, applies exactly one approved behaviour-preserving batch, re-verifies every reviewed crate, then stops and names the next batch. To clear lint errors autonomously (no approval) use lele-lint-fix-rs.
+description: Use when planning or applying a refactor of one or more Rust crates with user approval — finds repeated shapes, unclear names, wrong abstractions and lint findings, proposes behaviour-preserving batches with before/after code, and applies them one at a time, or hands an approved plan to an orchestrator. To clear lint errors autonomously (no approval) use lele-lint-fix-rs.
 ---
 
 # Refactor Workflow (Rust)
 
-Goal: code that stays easy to understand over time — honest names, deep abstractions, lint-clean.
-Every batch is a small, behaviour-preserving step with an approval gate at **both** ends.
-**Never auto-carry into the next batch.**
+Goal: code the user finds easier to read, with the same behaviour. This skill says how to find, show and apply a refactor;
+what good code is stays in `lele-syntax-rs` (RATIONALE, SMELLS) and the repo's own style skills.
 
 > **CRITICAL: NEVER change a repo's `lele.toml` unless the user specifically requested that change in this conversation.**
 > A lint error is fixed in the code, not in the config. If a rule looks wrong, or two rules seem to contradict each other, stop and show the user both diagnostics.
@@ -16,63 +15,56 @@ Every batch is a small, behaviour-preserving step with an approval gate at **bot
 
 ## Invocation
 
-- `/refactor-workflow-rs {crates} [--lens lint|name|shape]` — default: all three lenses.
-- Run from the **build** agent. Applying edits is forbidden in plan mode.
+`/refactor-workflow-rs {crates} [--lens repeat|lint|name|shape]` — default: the whole workspace, all four lenses. A list of
+files or remarks from the user is a scope too: start from those.
 
-## 1. Setup (blocking)
+## 1. Setup
 
-Run `~/.config/opencode/skills/lele-rs/references/WORKFLOW_SETUP.md` in full, and also load
-`definition-abstraction` and `definition-functional-patterns`. Open the first reply with its **Setup:** proof block.
+Run `~/.config/opencode/skills/lele-rs/references/WORKFLOW_SETUP.md`, and load `definition-abstraction` and
+`definition-functional-patterns`. Open the first reply with its **Setup:** proof block. While other agents work in the
+repo, only read: skip its baseline run, say so in the block, and do it before the first edit.
 
-## 2. Scope
+## 2. Audit
 
-- `crates` = the argument list; empty means the whole workspace.
-- Enumerate from `lele.toml` (respect `[lele.project] exclude`) and/or dirs with `Cargo.toml`. Add
-  any path-dependency crate that shares serialized types. Never invent a crate. Echo the list.
+Read each item's **definition and its users**; meaning comes from the code, not the name. Never invent a crate. Tag every finding
+`crate | file:line | lens | change | why`. Checklists: `references/LENSES.md`.
 
-## 3. Audit — three lenses
-
-Read each item's **definition and its users**; meaning comes from the code, not the name. Tag
-every finding `crate | file:line | lens | change | why`. Checklists: `references/LENSES.md`.
-
+- `repeat` — the same shape in several places (SMELLS S14). Look here first; rank by number of copies.
 - `lint` — `LELE0xx` / `LELEBEVY0xx` / clippy findings, cited by code.
-- `name` — vocabulary: one word per concept, stutter, bools as questions, dead (written but never
-  read), wire types, log keys.
-- `shape` — abstraction: shallow pass-through → deepen, wrong abstraction → inline, mixed levels
-  in one body, false abstraction, primitive fields hiding thrown-away data.
+- `name` — one word per concept, stutter, bools as questions, dead items, wire types, log keys.
+- `shape` — shallow pass-through, wrong or false abstraction, mixed levels in one body.
 
-A finding that needs a **behaviour change** is listed as `out of scope`, never batched.
+## 3. Propose (no edits)
 
-## 4. Propose (NO EDITS)
+Use the **Proposal** template in `references/TEMPLATES.md`: a short table of batches, one before/after per **kind** of
+change, and what the change costs behind it (RATIONALE §22). The user judges readability from the before/after; fewer lines is a
+side effect, not an argument. Then ask which batches to go on with.
 
-Use the **Proposal** template in `references/TEMPLATES.md`: one table of at most 5 batches
-(`<n> more batches after these` if more), concept clusters only when the `name` lens found any,
-the literal before/after code for every batch-1 row, then **"Proceed with batch 1, or re-scope?"**
+- One change family per batch, so a failure is attributable. Order: lint, renames, dead code, abstraction and repeated shapes,
+  type shape, wire or saved data (+ round-trip test, regenerated files), wording (features, log keys + their parsers, docs).
+- A bug found on the way is its own item: a red test first, its own commit, never inside a refactor batch. A behaviour change that isn't a
+  bug fix is out of scope.
 
-## 5. Apply exactly ONE batch
+## 4. Apply
 
-- One change family per batch so a failure is attributable. Order:
-  1. lint (mechanical) 2. pure renames 3. dead-code deletions 4. abstraction (deepen/inline)
-  5. type-shape 6. wire/persisted (+ cross-crate round-trip test, regenerated artifacts)
-  7. wording (features, tracing targets, log keys + parsers, docs)
-- Re-show the batch's snippets, then apply only that batch. Use `git mv` for file renames; after a
-  bulk `sed`, grep for leftovers of the old name (code, docs, tests, examples).
-- Verify **EVERY** reviewed crate: `just build|clippy|fmt|test|lint` (+ `bevy-lint` / repo
-  recipes; raw `cargo` if no `justfile`). PATH prefix, `2>&1`, never piped. Green = no finding
-  beyond baseline.
-- Red: **STOP**, fix only this batch. If the fix keeps growing, revert the batch and propose the
-  smaller prerequisite step first (Mikado). Never advance on red.
+What the user approved decides how far to go:
 
-## 6. Gate (MANDATORY STOP)
+- **One batch** (default): apply it, verify, show the next batch with the **Next batch** template, stop.
+- **The whole plan**: go on batch by batch, or hand the plan to the orchestrator skill the user names, one job per batch.
+  Anything that turns out different from the approved before/after goes back to the user.
 
-Emit the **Next batch** template from `references/TEMPLATES.md` and stop. When the window's last
-batch is green, re-audit and present a fresh window — never carry the old table forward.
+For each batch:
+
+- `git mv` for file renames; after a bulk replace, grep for the old name (code, docs, tests, examples).
+- A refactor adds no test. Verify every reviewed crate: `just build|clippy|fmt|test|lint` (+ repo recipes; raw `cargo` without a `justfile`), PATH
+  prefix, `2>&1`, never piped. Green = no finding beyond the baseline.
+- Red: stop and fix only this batch. If the fix keeps growing, revert the batch and propose the smaller step it needs first (Mikado).
+
+When the plan is done, audit again before proposing more; never carry an old table forward.
 
 ## Hard rules
 
-- No edit before explicit approval of that batch.
-- Literal before/after code for every item at **every** gate; a table is not a preview.
-- Never mix refactoring with behaviour change.
+- No edit before the user approved it.
 - Report meanings from code you read; mark guesses as guesses.
-- No `#[allow(...)]` without explicit user sign-off.
-- No commit, push, merge, or rebase. Agents never run `bacon`.
+- No `#[allow(...)]` without the user's sign-off.
+- Commit only when the user or the orchestrator skill in use allows it, one commit per batch. Agents never run `bacon`.

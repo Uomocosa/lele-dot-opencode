@@ -107,6 +107,7 @@ started, what it wanted and where it ended, and reports to you. It edits nothing
 Then you decide, from its page:
 - **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE fix job for all of them. The same advisor checks that fix only, not everything again (SendMessage with the new commit).
 - **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push.
+- **Refactor**: copy them to the handover; they go in the final report (`orchestrator-core` §6).
 
 A job that others will build on (a shared mechanism): ask the advisor for an early look at it while the next job starts. The merge doesn't wait for it.
 

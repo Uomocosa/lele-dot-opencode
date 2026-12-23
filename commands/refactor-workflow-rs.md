@@ -3,7 +3,7 @@ description: Batch refactor Rust crates (lint, naming, abstraction) with per-bat
 agent: build
 ---
 
-Load the `refactor-workflow-rs` skill and follow it exactly. Default lens: all three.
+Load the `refactor-workflow-rs` skill and follow it exactly. Default: all four lenses.
 
 Crates to review: $ARGUMENTS
 

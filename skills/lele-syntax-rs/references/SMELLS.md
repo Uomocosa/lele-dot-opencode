@@ -86,6 +86,9 @@ impl Upload {
 }
 ```
 
+A `bool` **parameter** is worse: `Fee::new(id, amount, true)` says nothing where it is called. Use a
+named method (`Fee::new(id, amount).repeatable()`) or an enum.
+
 Naming is RATIONALE §2: whatever its position, a `bool` is the question it answers —
 `is_visible`, not `visible`; `do_all_jobs_have_an_owner`, not `all_jobs_have_an_owner`.
 
@@ -353,3 +356,25 @@ Signal: grep `testing/__basic__/` for items with a single importing role; grep e
 for behaviour-free items imported by another role's code.
 
 Judgement only; not enforced. Related: RATIONALE §17.
+
+## S14. Same shape written again
+
+The same steps, or the same literal, in several places where only names or values differ. Each copy
+looks fine on its own, so look sideways: before writing an item, open its nearest sibling.
+
+```rust
+// BAD: the same checks in the same order, once per action
+fn can_open(door: &Door, user: &User) -> bool { user.is_owner(door) && user.is_active() && user.can_pay(2) }
+fn can_lock(door: &Door, user: &User) -> bool { user.is_owner(door) && user.is_active() && user.can_pay(3) }
+// GOOD: one function; the difference is data
+fn can_perform(action: &Action, door: &Door, user: &User) -> bool {
+    user.is_owner(door) && user.is_active() && user.can_pay(action.price)
+}
+```
+
+Fix it when the shared part belongs to your job; otherwise report it, naming every copy.
+
+Not a smell: code that looks alike but changes for different reasons. A shared function that needs a flag
+per caller is the wrong abstraction (RATIONALE §1).
+
+Judgement only; not enforced. Test helpers: S9.
