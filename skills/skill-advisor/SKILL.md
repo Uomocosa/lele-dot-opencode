@@ -21,12 +21,13 @@ newest; it links the older ones. Its "Check next time" table is your first task.
 | `python3 $T stats <target>` | context over time, largest inputs, skills loaded, errors, slow steps |
 | `python3 $T show <target> [line] [chars]` | the conversation from that line on |
 | `python3 $T time <from> <to>` | where the workers' time went between two local times (`YYYY-MM-DDTHH:MM`): waiting, building, tests, model, suites |
-| `python3 -u $T follow <target>` | one line per event; run it with Monitor (30 min), re-arm on expiry: nothing is missed |
+| `python3 -u $T follow <target>` | one line per event, live; only for the start of a run |
 
-- **Running conversation**: watch the start with `follow` (most problems show in the first steps) until the first workers run without trouble. Tell the
-  user what matters in one or two lines, with the cause.
-- **After that** check it every 55 minutes (the model's cache usually lasts an hour), starting the timer when a check starts. Write to
-  `notes.md` (§6); tell the user only what can't wait. When the run stops, stop the timer and write the report.
+- **Running conversation**: run `follow` once with Monitor (30 min; most problems show in the first steps). Tell the user what matters in one or two
+  lines, with the cause. When it expires, don't re-arm it, also if the run still has trouble: every event costs a turn.
+- **After that** check it every 55 minutes (the model's cache usually lasts an hour). Start each check by setting the next timer (`sleep 3300` as a
+  background Bash command, `timeout` 3600000), then `show` from the line where the last check ended; note the new last line in `notes.md` (§6).
+  Between checks do nothing. Tell the user only what can't wait. When the run stops, stop the timer and write the report.
 - **Finished conversation**: `stats`, then `show` around what stands out. Worker conversations live elsewhere: read the
   reports, or ask them (`delta` skill).
 
