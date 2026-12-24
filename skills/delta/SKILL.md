@@ -63,6 +63,9 @@ markers (resolve every one). An EMPTY `worktrees` means the setup is wrong (not 
   empty folder and have the worker check `pwd` first.
 - Delta deletes a joined checkout when Pi exits (its files are kept in the thread): write reports to an absolute path
   outside it, and rejoin the thread instead of resuming the Pi session.
+- **Undoing a child's merged files in the parent (stash, checkout) can undo them in the child too** (2026-12-23). Save a patch first.
+- **A merge can lose an edit without a conflict** (`text_conflicts` empty, 2026-12-23) when both sides changed the file: compare it with `git merge-file`, as
+  `delta-orchestrator`'s merge script does.
 - `thread ask` answers from a transcript, it doesn't talk to the agent. To question the agent itself, rejoin its thread.
 - Merge only works between a thread and its DIRECT parent/child. The parent's conversation may have ended (tested after
   a reboot, 2026-12-19): merge `--into` the old parent.

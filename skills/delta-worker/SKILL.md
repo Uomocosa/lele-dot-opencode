@@ -30,7 +30,10 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   blocker for your job, a regression you caused, or your own goal isn't met.
 - **A test still fails after a fix you expected to work**: stop and report what you expected, what happened, and your
   ranked hypotheses.
-- **The brief, the source and existing code disagree**: stop and report; don't pick one silently.
+- **Something the plan uses doesn't exist yet** (a name, a type, a piece of the engine, test data): make it, as close to the plan as possible. That is the job.
+- **An open choice**: take the one closest to the plan and the source, go on, and list it under open questions.
+- **Stop and ask only** when the source contradicts the plan, a protected file must change, the baseline doesn't build, or a test stays red (above). First finish every part that
+  doesn't depend on it.
 - **Debug probes** (`panic!("DEBUG…")`, temporary prints) are removed before you hand back.
 - **Implementing another agent's plan**: read the plan file, then ask its author's thread about anything unclear:
   `delta thread ask --thread <id> "<question>"`. The plan file wins over the answer. If the plan is wrong, say so in

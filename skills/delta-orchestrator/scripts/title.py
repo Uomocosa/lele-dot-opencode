@@ -21,5 +21,6 @@ rec = {"schemaVersion": 1, "sequence": 1, "update": {"sessionUpdate": "session_i
 out = delta("append", "--source", "orchestrator-title", "--external-id", f"title-{sid}-{int(time.time())}",
             "--producer-name", "orchestrator", tid, stdin=json.dumps(rec) + "\n")
 ok = '"disposition":"recorded"' in out.stdout
-print(f"{'titled' if ok else 'FAILED'}: {text!r} -> thread {tid}")
+print(f"{'titled' if ok else 'FAILED'}: {text!r}", file=sys.stderr)
+print(tid)
 sys.exit(0 if ok else out.stderr or 1)

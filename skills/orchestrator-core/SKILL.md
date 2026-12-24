@@ -133,7 +133,7 @@ plan or a read-only worker's report, and open only the lines that decide the des
   contradict each pointer with evidence.
 - **A decision about a domain rule stands next to the sentence that proves it.** No such sentence → write it as a question, with
   the source and without your conclusion. The worker answers from the source, you check
-  the answer. If the brief, the source and existing code disagree, the worker stops and reports.
+  the answer. If the source contradicts the brief, the worker stops and reports.
 - **Evidence rule**: every claim about existing code cites a `file:line` the worker actually read.
 - **Domain rules first** (projects with a rulebook): before writing ANY brief — a new job, a retry,
   or a resume that "just" fixes a failing test — read the rules that decide the behaviour yourself
@@ -242,6 +242,6 @@ revert. Tell the user the limit was hit and when it resets.
 - What you verified yourself vs. what is the worker's word.
 - Uncommitted changes left, deviations you accepted and why.
 - Known bugs recorded in this epic, each with its test and proposed fix; follow-ups.
-- Refactor candidates from the reviews and reports, grouped by repeated shape, the most repeated first, with one before/after each. The user
-  picks; what they pick is planned with the language's refactor skill.
+- Refactor candidates from the reviews and reports: all of them go in the repo's list when it has one, else here, the most repeated shape first, with one
+  before/after each. The user picks; what they pick is planned with the language's refactor skill.
 - Open decisions for the user, proposed skill/tool fixes, next step.

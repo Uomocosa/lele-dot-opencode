@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # merge-job.sh <work dir> <job>: bring a finished job up to date, compile it, merge it into this shared folder and commit it.
-# Run it from the shared folder. The last line is the result: MERGED, CONFLICT, SLOWER, or why it stopped.
+# Run it from the shared folder. The last line is the result: MERGED, CONFLICT, LOST, SLOWER, or why it stopped.
 #
 # Needs in <work dir>: parent.id, child-<job>.id (thread ids), msg-<job>.txt (commit message), report-<job>.md (with the test runner's
 # summary line, or "Suite: not needed" when no source file changed, and a "New folders: ..." line) and merge.env:
@@ -40,20 +40,38 @@ if [ -n "$took" ] && [ -s "$D/suite-time.txt" ] && [ "${SLOWER_OK:-}" != 1 ]; th
     { echo "SLOWER: the suite took $took s, before $(cat "$D/suite-time.txt") s (SLOWER_OK=1 merges anyway)"; exit 5; }
 fi
 
-# 2. Parent into child
-n=$(delta_merge "$C" "$P" "$D/merge-into-$job.json") || { echo "STOPPED: merging into the child failed"; exit 1; }
-[ "$n" = 0 ] || { echo "CONFLICT: $n file(s), see merge-into-$job.json"; exit 2; }
-
-# 3. Mount the child, format and compile the combined files there
+# 2. Mount the child and keep a copy of the job's edits
 log="$D/merge-mount-$job.log"; rm -f "$log"
 setsid delta --json thread mount --owner "merge-$job" "$C" >"$log" 2>/dev/null </dev/null &
 mount=$!
-trap 'kill "$mount" 2>/dev/null' EXIT
+keep=$(mktemp -d)
+trap 'kill "$mount" 2>/dev/null; rm -rf "$keep"' EXIT
 for _ in $(seq 40); do grep -q '"directory"' "$log" 2>/dev/null && break; sleep 1; done
 K=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["worktrees"][0]["directory"])' "$log") || { echo "STOPPED: no mount"; exit 1; }
 list() { git -C "$1" -c core.quotepath=off status --porcelain -uall --no-renames; }
+edited() { git -C "$K" -c core.quotepath=off diff --name-only --no-renames --diff-filter=M HEAD; }
+seen=-; for _ in $(seq 20); do now=$(list "$K"); [ -n "$now" ] && [ "$now" = "$seen" ] && break; seen=$now; sleep 2; done
+old=$(git -C "$K" rev-parse HEAD)
+edited >"$keep/edited"
+while read -r f; do mkdir -p "$keep/mine/$(dirname "$f")"; cp "$K/$f" "$keep/mine/$f"; done <"$keep/edited"
+
+# 3. Parent into child, then format and compile the combined files there
+n=$(delta_merge "$C" "$P" "$D/merge-into-$job.json") || { echo "STOPPED: merging into the child failed"; exit 1; }
+[ "$n" = 0 ] || { echo "CONFLICT: $n file(s), see merge-into-$job.json"; exit 2; }
 for _ in $(seq 20); do [ "$(git -C "$K" rev-parse HEAD)" = "$(git rev-parse HEAD)" ] && [ -n "$(list "$K")" ] && break; sleep 2; done
 [ "$(git -C "$K" rev-parse HEAD)" = "$(git rev-parse HEAD)" ] || { echo "STOPPED: the child isn't at the shared folder's commit"; exit 1; }
+# Delta can lose an edit without reporting a conflict (2026-12-23): compare with git's own merge of the same three versions
+lost() {
+  while read -r f; do
+    git show "$old:$f" >"$keep/base" 2>/dev/null && git show "HEAD:$f" >"$keep/theirs" 2>/dev/null || continue
+    git merge-file -p "$keep/mine/$f" "$keep/base" "$keep/theirs" >"$keep/want" 2>/dev/null || { echo "$f (git sees a conflict: compare by hand)" >>"$keep/unsure"; continue; }
+    cmp -s "$keep/want" "$K/$f" || { mkdir -p "$D/want-$job/$(dirname "$f")"; cp "$keep/want" "$D/want-$job/$f"; echo "$f"; }
+  done <"$keep/edited"
+  edited | grep -Fxv -f "$keep/edited" | sed 's/$/ (not edited by the job, but differs from the commit)/'
+}
+for _ in $(seq 15); do rm -rf "$D/want-$job"; : >"$keep/unsure"; bad=$(lost); [ -z "$bad" ] && break; sleep 2; done
+cat "$keep/unsure"
+[ -z "$bad" ] || { echo "$bad"; echo "LOST: Delta's refresh changed the files above without a conflict; what they should hold is in want-$job/"; exit 6; }
 files=$(list "$K" | cut -c4-)
 [ -n "$files" ] || { echo "STOPPED: the child has no changes"; exit 1; }
 [ -z "$(git -C "$K" diff --stat HEAD -- $PROTECTED)" ] || { echo "STOPPED: the job changes a protected file"; exit 1; }
