@@ -88,7 +88,9 @@ _start JOB DIR BUILD +PROMPTS:
     . "$D/merge.env"
     job=$1 dir=$2 build=$3; shift 3
     mkdir -p "$dir"; : >"$D/$job.out"; : >"$D/$job.err"
-    systemctl --user set-property --runtime agents.slice MemoryHigh="$MEMORY" CPUWeight=1 IOWeight=1
+    systemctl --user set-property --runtime agents.slice CPUWeight=1 IOWeight=1
+    # While a game runs, GameMode (~/.config/gamemode.ini) holds a lower memory limit: keep it.
+    gamemoded -s 2>/dev/null | grep -q "is active" || systemctl --user set-property --runtime agents.slice MemoryHigh="$MEMORY"
     systemd-run --user --collect --quiet --expand-environment=no --unit="$UNIT-$job" --slice=agents.slice \
       -p CPUWeight=1 -p IOWeight=1 -p Nice=19 -p IOSchedulingClass=idle -p WorkingDirectory="$dir" \
       -p StandardOutput="file:$D/$job.out" -p StandardError="file:$D/$job.err" ${build:+--setenv=CARGO_TARGET_DIR="$build"} \
