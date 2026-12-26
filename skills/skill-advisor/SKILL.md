@@ -11,7 +11,7 @@ stop its workers or edit its files unless the user asks. The user steers it; you
 ## 1. Find and follow
 
 **Earlier reports first**: `ls <workspace>/.local-run/orchestrator/*-advisor-*/report.md` (workspace = the folder that holds the repos). Read the
-newest; it links the older ones. Its "Check next time" table is your first task.
+newest; it links the older ones. Its "Check next time" table is your first task. Then `<workspace>/.local-run/orchestrator/PROPOSALS.md`.
 
 `T=<this skill's folder>/scripts/transcript.py` (reads local Claude Code transcripts, changes nothing in them):
 
@@ -66,6 +66,10 @@ Before: <text>
 After: <text>
 Status: open | accepted | refused <reason> | on trial since <date>
 ```
+
+`<workspace>/.local-run/orchestrator/PROPOSALS.md` lists only what waits for the user, from every run: per proposal one
+plain sentence (what changes, why), the decision needed, and a link to its full entry. Add each new open one; remove it
+once it is decided or applied. The user reads that file, not the per-run ones.
 
 ## 4. Edit
 
