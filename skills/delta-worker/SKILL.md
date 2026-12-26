@@ -30,7 +30,7 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   blocker for your job, a regression you caused, or your own goal isn't met.
 - **A test still fails after a fix you expected to work**: stop and report what you expected, what happened, and your
   ranked hypotheses.
-- **Something the plan uses doesn't exist yet** (a name, a type, a piece of the engine, test data): make it, as close to the plan as possible. That is the job.
+- **Something the plan uses doesn't exist yet** (a name, a type, a piece of the engine, test data): make it, as close to the plan as possible. That is the job. Before you call something missing or impossible, find the closest green test that does the same and compare with it.
 - **An open choice**: take the one closest to the plan and the source, go on, and list it under open questions.
 - **Stop and ask only** when the source contradicts the plan, a protected file must change, the baseline doesn't build, or a test stays red (above). First finish every part that
   doesn't depend on it.
