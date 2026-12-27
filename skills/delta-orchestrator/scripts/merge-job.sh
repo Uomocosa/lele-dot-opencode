@@ -3,7 +3,7 @@
 # Run it from the shared folder. The last line is the result: MERGED, CONFLICT, LOST, SLOWER, or why it stopped.
 #
 # Needs in <work dir>: parent.id, child-<job>.id (thread ids), msg-<job>.txt (commit message), report-<job>.md (with the test runner's
-# summary line, or "Suite: not needed" when no source file changed, and a "New folders: ..." line) and merge.env:
+# summary line, or "Suite: with the milestone" when the tests run later, or "Suite: not needed" when no source file changed; and a "New folders: ..." line) and merge.env:
 #   CHECK='<command that compiles everything>'   PROTECTED='<files no job may change>'   SOURCES='<regex of source files>'
 #   BUILD_DIR='<build folder prefix; the job name is added>'   FORMAT='<command that formats the code>' (optional)
 # suite-time.txt holds the suite's last accepted test time in seconds; it is updated after each merge.
@@ -22,7 +22,7 @@ P=$(cat "$D/parent.id") C=$(cat "$D/child-$job.id")
 [ -z "$(git status --porcelain)" ] || { echo "STOPPED: the shared folder isn't clean"; exit 1; }
 
 delta_merge() { # <into> <from> <result file>: prints the number of conflicted files
-  timeout 100 delta --json thread merge --into "$1" "$2" 2>/dev/null >"$3" || return 1
+  timeout 400 delta --json thread merge --into "$1" "$2" 2>/dev/null >"$3" || return 1
   python3 -c 'import json,sys
 w=json.load(open(sys.argv[1]))["worktrees"]
 print(sum(len(x["text_conflicts"]) for x in w)) if w else sys.exit(1)' "$3"
@@ -33,7 +33,9 @@ grep -qE '^[-* ]*New folders:' "$D/report-$job.md" ||
 
 # 1. The suite's time, from the job's own run
 took=$(sed -nE 's/.*Summary \[ *([0-9.]+)s\].*/\1/p' "$D/report-$job.md" | tail -1)
-no_suite=$(grep -c '^Suite: not needed' "$D/report-$job.md")
+no_suite=$(grep -cE '^[-* ]*Suite: (not needed|with the milestone)' "$D/report-$job.md")
+later=$(grep -cE '^[-* ]*Suite: with the milestone' "$D/report-$job.md")
+[ "$no_suite" = 0 ] || took= # a summary line in such a report is a filtered run
 [ -n "$took" ] || [ "$no_suite" -gt 0 ] || { echo "STOPPED: the report has no suite summary line"; exit 1; }
 if [ -n "$took" ] && [ -s "$D/suite-time.txt" ] && [ "${SLOWER_OK:-}" != 1 ]; then
   awk -v a="$took" -v b="$(cat "$D/suite-time.txt")" 'BEGIN{exit !(a > 1.5*b)}' &&
@@ -46,7 +48,7 @@ setsid delta --json thread mount --owner "merge-$job" "$C" >"$log" 2>/dev/null <
 mount=$!
 keep=$(mktemp -d)
 trap 'kill "$mount" 2>/dev/null; rm -rf "$keep"' EXIT
-for _ in $(seq 40); do grep -q '"directory"' "$log" 2>/dev/null && break; sleep 1; done
+for _ in $(seq 180); do grep -q '"directory"' "$log" 2>/dev/null && break; sleep 1; done
 K=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["worktrees"][0]["directory"])' "$log") || { echo "STOPPED: no mount"; exit 1; }
 list() { git -C "$1" -c core.quotepath=off status --porcelain -uall --no-renames; }
 edited() { git -C "$K" -c core.quotepath=off diff --name-only --no-renames --diff-filter=M HEAD; }
@@ -77,7 +79,7 @@ files=$(list "$K" | cut -c4-)
 [ -z "$(git -C "$K" diff --stat HEAD -- $PROTECTED)" ] || { echo "STOPPED: the job changes a protected file"; exit 1; }
 (cd "$K" && echo "$files" | tr '\n' '\0' | xargs -0 grep -lE '^(<<<<<<<|>>>>>>>)' 2>/dev/null) && { echo "CONFLICT: markers left in the child"; exit 2; }
 if echo "$files" | grep -qE "$SOURCES"; then
-  [ -n "$took" ] || { echo "STOPPED: source files changed, but the report has no suite run"; exit 1; }
+  [ -n "$took" ] || [ "$later" -gt 0 ] || { echo "STOPPED: source files changed, but the report has no suite run"; exit 1; }
   if [ -n "${FORMAT:-}" ]; then # two jobs adding to one sorted list merge cleanly, but unformatted
     (cd "$K" && bash -c "$FORMAT") >"$D/merge-format-$job.log" 2>&1 || { echo "STOPPED: formatting failed, see merge-format-$job.log"; exit 1; }
     files=$(list "$K" | cut -c4-)

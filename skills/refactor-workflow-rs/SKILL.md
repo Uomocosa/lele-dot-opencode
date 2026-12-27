@@ -50,7 +50,7 @@ side effect, not an argument. Then ask which batches to go on with.
 What the user approved decides how far to go:
 
 - **One batch** (default): apply it, verify, show the next batch with the **Next batch** template, stop.
-- **The whole plan**: go on batch by batch, or hand the plan to the orchestrator skill the user names, one job per batch.
+- **The whole plan**: go on batch by batch, or hand the plan to the orchestrator skill the user names; it groups the batches into jobs and tests once per milestone.
   Anything that turns out different from the approved before/after goes back to the user.
 
 For each batch:

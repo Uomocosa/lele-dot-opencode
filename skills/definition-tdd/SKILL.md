@@ -34,6 +34,10 @@ loop:
     6. DONE      = slow suite green -> optional full matrix / release checks
 ```
 
+**Work split into jobs and milestones** (`definition-work-terms`): while a job is being written, compile instead of testing. New behaviour gets its test together
+with the code; the tests run at the milestone, where this loop starts at step 4 and all failures are read together and fixed by cause. A **bug fix** keeps steps 1-3 in its
+own job: only that one test, seen red before the fix and green after it.
+
 ## 3. Rules
 
 1. **Never run a slow test twice** without an intervening fast-red test.
@@ -62,7 +66,7 @@ function joiner_sees_occupants_fast_and_vice_versa()
 ## 5. Common Mistakes
 
 * Editing code, running the slow suite, editing again — the spin this loop exists to prevent.
-* Writing all fast tests first, then all fixes (horizontal slicing). Work in vertical slices: one test, one fix, repeat.
+* Writing all fast tests first, then all fixes (horizontal slicing). Work in vertical slices: one test, one fix, repeat. (Not for jobs of a milestone, see §2.)
 * Fixing the slow-test symptom (timeouts, retries, sleeps) instead of reproducing the defect fast.
 * Adding logging after the fix — logging is diagnosis, it belongs before.
 * Letting a passing slow run excuse a skipped fast-full suite.

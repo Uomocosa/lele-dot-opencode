@@ -1,6 +1,6 @@
 ---
 name: definition-work-terms
-description: Use when planning, briefing, building, reviewing or reporting work, or when you find a problem and must decide whether to fix it now or record it. Defines epic, milestone, job and round, and blocker, regression, unmet goal, known bug and follow-up, with what to do for each. Works with any project, any language.
+description: Use when planning, briefing, building, reviewing or reporting work, or when you find a problem and must decide whether to fix it now or record it. Defines epic, milestone, job, task and round, and blocker, regression, unmet goal, known bug and follow-up, with what to do for each. Works with any project, any language.
 ---
 
 # Work terms
@@ -11,10 +11,17 @@ Use these names in plans, briefs, reports and reviews.
 
 | Name | What it is | What to do |
 |---|---|---|
-| **Epic** | The whole goal | Split it into milestones. Done when all are pushed and its known bugs are listed for the user |
-| **Milestone** | Related jobs, grouped in the plan because they make sense together | One push, once its jobs are committed. A job that lags behind moves to the next milestone |
-| **Job** | One result that can be reviewed and merged on its own | One commit, one or more agent threads. If its goal needs an "and", it is two jobs |
-| **Round** | One more pass on finished work after a review | Only for a blocker, a regression or an unmet goal, and only for that |
+| **Epic** | The whole goal, usually one plan | Split it into milestones; a small one is a single milestone. Done when all are pushed and its known bugs are listed for the user |
+| **Milestone** | The part of an epic that is tested, fixed, reviewed and pushed as one | First all its jobs, then the whole test suite once, all failures fixed together, one review, one push. A job that lags behind moves to the next milestone |
+| **Job** | The related tasks one worker does in one go | One brief, one worker, one merge, one commit that lists its tasks. Done when everything compiles and lint is clean; its tests run with the milestone |
+| **Task** | One result: a feature, a fix, a changed word or type | One line in the job's brief and one in its report. Never a worker of its own when it fits a job |
+| **Round** | One more pass on finished work | Only for a blocker, a regression or an unmet goal, and only for that |
+
+**How big?**
+- **Job**: group tasks that need the same files and the same reading, because every new worker reads all of it again. Split where two workers can go on side by side in
+  different files, where one part must be merged before another can start, or where a worker would lose track.
+- **Milestone**: depends on the plan. As large as possible while a failing test can still be traced to its cause. End it earlier when the next jobs build on
+  a mechanism that no test has run yet.
 
 ## Problems
 
@@ -23,7 +30,7 @@ Take the first row that fits:
 | Name | What it is | What to do |
 |---|---|---|
 | **Blocker** | Stops another job, or makes the program crash, hang or lose data | Fix now |
-| **Regression** | Worked before this job, broken by it (also: clearly slower) | Fix before the push |
+| **Regression** | Worked before this milestone, broken by it (also: clearly slower) | Fix before the push |
 | **Unmet goal** | The job's main result doesn't work in ordinary use | Fix before the push |
 | **Known bug** | Wrong behaviour in a rarer case, stops nothing | Record it, propose a solution, go on |
 | **Follow-up** | Something missing or improvable, not wrong | One line in the handover or report |

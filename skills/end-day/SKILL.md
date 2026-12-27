@@ -8,7 +8,7 @@ description: Use when the user says /end-day [--plan|--edit], "end the day", "wr
 ## 1. Stop launching
 - Launch no new worker; resume none. A running `opencode run` is allowed to finish its current job:
   wait for its completion notification (never kill it; there is no clean abort).
-- Verify each finished job exactly as usual (diff, report, the fast suite already ran before its commit).
+- Verify each finished job exactly as usual (diff, report). Its tests may not have run yet: note which commits no suite has covered.
   A job that ended without committing (e.g. handed back early): note its uncommitted diff in the plan —
   do not finish it yourself and do not discard it.
 
@@ -71,6 +71,6 @@ Elsewhere:
 /opencode-orchestrator <repo> (<package name>): continue <topic>.
 Read .local-run/orchestrator/<dir>/handover.md first.
 First: <the push or the first job, with its brief file>.
-Then: <next jobs in order, one job/commit each>.
+Then: <next jobs in order>.
 Only stop if you actually need my help; you and the workers may commit and push as you see fit.
 ```

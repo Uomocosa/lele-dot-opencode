@@ -75,34 +75,40 @@ their plan files, later jobs and what they wait for, decisions, questions, probl
 merged. Context size is then no reason to stop: after a compaction, or in a new conversation, load this skill, read the
 handover and go on.
 
-1. Group the plan's jobs into milestones: related jobs that make sense pushed together. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
+1. Group the plan's tasks into jobs and the jobs into milestones (`definition-work-terms` "How big?"), also when the plan lists one commit per task. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
    against the code and the sources; correct it; list what is wrong or missing". Small, clear parts skip this. Only
    parts whose job can start now: check a later part when its turn comes, against the code as it is then.
 2. Read their decision pages (not the details, not the code). A change to what the user approved goes back to the user; the rest is yours.
-3. Size the jobs by `orchestrator-core` §1b (one result, no "and"). Start the edit agents.
+3. Start the edit agents.
 
 ### The life of a job
 
 1. **Plan** (optional): a plan agent writes the plan file and a draft of the edit brief (§5). You read the decision page and
    the draft, settle the open choices and correct the draft; you don't need the long plan for that.
 2. **Edit**: a fresh edit agent implements the plan file, asking its author with
-   `delta thread ask --thread <plan thread>`. It runs the repo's checks by hand (format, clippy, lint, fast suite),
-   fixes its own blockers, regressions and unmet goals, records the rest, and writes its report.
+   `delta thread ask --thread <plan thread>`. It compiles, formats and lints but runs no tests (`delta-worker` "Compile, don't test"),
+   records the problems it finds, and writes its report. You compare its lines with the approved previews before the merge.
 3. **Merge and commit, always one job at a time**: finish a job's merge, conflicts included, before you start the next one. `merge <job>` (§4), after writing the commit message in `msg-<job>.txt`. It takes the lock,
    brings the child up to date, compiles it, merges and commits. Read its last line:
-   - `MERGED`: go on with the next job. No review, no second suite run. To chain: `merge a && worker b`.
+   - `MERGED`: go on with the next job. No review, no suite run. To chain: `merge a && worker b`.
    - `CONFLICT`: another round; its prompt names the conflict file and `delta-worker` "After a refresh", nothing else: that rule decides which
-     checks run, and the suite time already in the report still counts. Then merge again. Conflicts are never solved in the shared folder.
+     checks run. Then merge again. Conflicts are never solved in the shared folder.
    - `LOST`: Delta's refresh changed files without reporting a conflict. Another round: the prompt names the files and `want-<job>/`, which holds what git's own merge
      gives; the worker restores them and runs all checks. Then merge again.
-   - `SLOWER`: the suite's time jumped: `orchestrator-core` "Timings".
+   - `SLOWER` (test job only): the suite's time jumped: `orchestrator-core` "Timings".
    - anything else: nothing was committed, or the line says where it stopped. A red hook goes back to the edit agent.
      Files left in the shared folder: **first save them as a patch** (`git add -A && git diff --cached --binary > $D/<job>.patch`), then clean the folder: that can
      also revert the job's own copy. The next round then starts with `git apply`.
 
+### The test job: once per milestone
+
+When the milestone's jobs are merged, start ONE test job, an edit agent like the others: its brief says "test job", and names the plan, the milestone's start commit, the reports of
+its jobs and the last suite time. It works as `delta-worker` "Test job" says and is merged like any job. Failures left → `orchestrator-core` "Escalation on failure".
+Meanwhile start jobs of the next milestone that don't build on what fails.
+
 ### The advisor: one review per milestone
 
-When the milestone's jobs are merged, start ONE advisor: the Agent tool with `subagent_type: "advisor"` and no `model`. It works in the push clone, so never while a push
+When the test job is green and merged, start ONE advisor: the Agent tool with `subagent_type: "advisor"` and no `model`. It works in the push clone, so never while a push
 runs, and the push waits for it. Its brief: the push clone, the shared folder, the commit the milestone started from and the one it ends at, its
 goals (one line per job), the jobs' reports, the sources that decide. It works as `delta-worker` "Milestone review" says: compares where the milestone
 started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
@@ -117,7 +123,7 @@ A job that others will build on (a shared mechanism): ask the advisor for an ear
 ### A push
 
 Merge often, push once per milestone (`orchestrator-core` §1b says when): the push runs the full suite and is the slowest
-step. First run only the ignored `known bug:` tests and re-enable those that pass. Then start one land worker: `land` (§4), with the
+step. Start one land worker: `land` (§4), with the
 repo's land brief in `brief-land.md`. It follows the repo's `land` skill: it pushes one fixed commit from that
 separate clone, so you go on merging meanwhile. One push at a time, also between orchestrators. Red → nothing is pushed; it names the job
 responsible and you start a fix job.
@@ -159,7 +165,7 @@ Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-
 Write it with the Write tool, one file per job; never with a shell heredoc or a generator script (unescaped backticks
 once ran a whole test suite and pasted 300 KB into a brief).
 
-- Goal in one sentence, and what "done" looks like.
+- Goal in one sentence, the job's tasks as a list, and what "done" looks like.
 - **The brief itself names the few files to read in full**, chosen for this job; a list inside `worker-env.md` goes unread. The report starts with `Read: <those files>`.
 - An answer that the next jobs need too goes into `worker-env.md` at once, and a rule there that caused the question is corrected.
 - Don't copy skill rules into a brief; name the skill. A copied rule hides that the skill isn't working.
@@ -168,8 +174,7 @@ once ran a whole test suite and pasted 300 KB into a brief).
 - The source text that decides the behaviour (spec, rules document), quoted: a plan agent collects it, you check the
   deciding sentence. "No other citations": workers invent quotes.
 - "If the baseline doesn't build, stop and ask."
-- "Before changing production code on a red test, check the test's own setup." Filtered tests while iterating, the full
-  fast suite once before hand-back, no pipes on build tools, the failing-test stop (`orchestrator-core` §2).
+- "Before changing production code on a red test, check the test's own setup." What to test (`orchestrator-core` §1b), no pipes on build tools, the failing-test stop (`orchestrator-core` §2).
 - Absolute path of the report file (and, for plan and review jobs, of its `-details` file). Plus the repo's brief rules from `delta-repo-notes`.
 
 ## 6. Pitfalls (Delta's own: `delta` §3)
@@ -187,4 +192,4 @@ once ran a whole test suite and pasted 300 KB into a brief).
 - Domain-rule questions are never the user's: settle them from the source. Mirror the source's structure; a stopgap
   is told to the user first.
 - New or changed flags, commands, recipes and scripts, also in the work dir: global instructions, "ask first". No AI attribution in commits.
-- Extend an existing test before adding a new one; see it red first.
+- Extend an existing test before adding a new one; for a bug fix, see it red first.

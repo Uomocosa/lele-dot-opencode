@@ -17,7 +17,7 @@ review never go to a worker.
 HOW a worker is launched, resumed and read is in the calling skill (`opencode-orchestrator` or
 `claude-orchestrator`). Everything else is here.
 
-**Load `definition-work-terms`**: epic, milestone, job, round, and which problems to fix now or record. Every plan, brief,
+**Load `definition-work-terms`**: epic, milestone, job, task, round, and which problems to fix now or record. Every plan, brief,
 report and review uses those names.
 
 ## 0. Model tiers
@@ -86,15 +86,14 @@ When a worker fails (wrong result, stuck, or "blocked"), after the FIRST failure
    - never hand back while a build or test run is still going.
    Every brief starts with "read worker-env.md first".
 
-## 1b. Job size: keep the leash tight
+## 1b. Job size and when to test
 
 The orchestrator splits the work; a worker never gets more than one job.
 
-- **One job = one result, one commit.** If its goal needs an "and", split it. A shared mechanism and the feature
-  that uses it are two jobs, mechanism first. A brief that says "commit 1, then 2" is two briefs.
+- **Size**: `definition-work-terms` "How big?". A job holds several related tasks, listed one by one in the brief; a task doesn't get its own worker when it fits a job.
 - Other problems found on the way: `definition-work-terms`.
-- Plan-sized requests: a read-only plan worker, then one editing job per commit of
-  that plan, each with its own leash (the exact files of that commit).
+- Plan-sized requests: a read-only plan worker, then the jobs, each with its own leash (the files of its tasks). Two jobs that run side by side don't edit the same files:
+  split by file, not by kind of change.
 - After every job the orchestrator reads the diff before the next job starts. A worker that
   diverged costs one job, not the whole request.
 
@@ -102,7 +101,8 @@ The orchestrator splits the work; a worker never gets more than one job.
 
 | Tier | Who runs it | What |
 |---|---|---|
-| fast | the editing worker, every job | while iterating: only the tests it touched, built for one package (`just tp <package> <pattern>`; `just t` only when the pattern spans packages); before committing: the commit hooks (fmt/clippy/lint) and the whole FAST suite (`just test`, foreground) |
+| compile | the editing worker, every job | while writing: a compile check of code and tests. At the end, once: format, lint, clippy (the commit hooks run them too). No tests, except the one red test of a bug fix |
+| fast | one test job per milestone, when its jobs are merged | the whole FAST suite (`just test`) without stopping at the first failure; all failures sorted by cause and fixed together; only the failed tests until they pass; the whole suite again |
 | full | on push only: the pre-push hook (`just test-all` = fast + previews + `_slow`), or a verify worker | everything, incl. slow e2e suites |
 
 - Workers commit, never push. **One push per milestone**, once its jobs are committed, not after every job: the push
@@ -111,8 +111,9 @@ The orchestrator splits the work; a worker never gets more than one job.
 - **Branches: stay on the current branch.** Never create, switch, rebase onto or merge into
   another branch (main included); the user does that personally. Report it as "committed and
   pushed on the current branch `<name>`".
-- A full-tier failure → bisect over the milestone's commits (orchestrator or verify worker), then a
-  fix job for the culprit commit.
+- **The test job** gets the jobs' reports and the plan: they say what was meant to change. A failure is a mistake in the code, or a test that states the old
+  behaviour; only the plan or the source may say it is the second. It never weakens a test to get green. A failure nobody can explain: bisect over the milestone's commits.
+- While the test job runs, start jobs of the next milestone that don't build on what is failing.
 - Slow suites never run inside an editing job unless the job is about that suite.
 
 ## 2. Write the brief
@@ -157,9 +158,8 @@ plan or a read-only worker's report, and open only the lines that decide the des
   expected to work, it stops: no more edits, no extra run. It hands back what it expected, what happened, what it
   changed, and ranked hypotheses. Never repeat a slow or outward-facing run (e2e, anything that sends to a service)
   without a change that could alter its result.
-- **Filtered tests while iterating** (always in the brief): run only `just tp <package> <pattern>` (or the
-  repo's filter equivalent) for touched tests — a workspace-wide `just t` re-links every test binary
-  (see rust-env-rs §2b); the full suite runs once, at the gate.
+- **When to test** (always in the brief): "compile only" for a job, "the one red test" for a bug fix, "the whole suite" for the test job (§1b). A filtered run has every
+  test you need of one package in ONE call (`just tp <package> 'a|b'`): a workspace-wide `just t` re-links every test binary (see rust-env-rs §2b).
 - **Gate + commit**: the full gate, then the conventional commit message (no Co-Authored-By
   or other AI attribution trailer, ever) and push — only if the user allowed commits; otherwise "leave the
   change uncommitted". Run each gate step once: if a hook already runs the slow suite, do not
@@ -198,9 +198,8 @@ display, a rate-limited network) wait until the worker is idle.
 ### Timings: yours to watch, never live with them silently
 
 **Compare the totals.** Note the full suite's test time (the runner's own summary, without build and queue time) in the handover or plan, and
-compare each job's run with it before the job is merged. Clearly slower than the new tests explain → run the suite before and after the job's change
-on the same machine load. The job is the cause → it is a regression: back to its worker before the merge, or a fix job first if it is
-already in. Look at waits the same way: workers that wait longer than they work mean something in the setup needs changing; find the cause
+compare each milestone's run with it before the push. Clearly slower than the new tests explain → run the suite at the milestone's start and end
+on the same machine load. The milestone is the cause → it is a regression: the per-test times and a bisect name the commit, then fix it. Look at waits the same way: workers that wait longer than they work mean something in the setup needs changing; find the cause
 and tell the user.
 
 **Slow single tests.** On every full-suite run (yours, a worker's, a pre-push hook log), look for slow tests: the runner marks

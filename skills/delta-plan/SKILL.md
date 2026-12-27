@@ -15,7 +15,7 @@ You don't read code, sources or long lists: workers do.
 3. **Deepen.** One plan worker per large or risky part that can start now, within the plan limit of `delta-orchestrator` §3. Later parts stay one line each
    until their turn.
 4. **Decide.** Read only the decision pages. Contradiction or gap → ask its author.
-5. **Plan.** Write `<work dir>/plan.md`, short enough to decide from: goal, milestones and their jobs in order, what runs in parallel, each job's plan
+5. **Plan.** Write `<work dir>/plan.md`, short enough to decide from: goal, milestones and their jobs in order (sizes: `definition-work-terms` "How big?"), each job with its tasks, what runs in parallel, each job's plan
    file and thread id, risks, your decisions, questions for the user.
 
 Show the user the plan with one short code example per new idea, and wait for their yes. If they said to decide
