@@ -109,13 +109,14 @@ Meanwhile start jobs of the next milestone that don't build on what fails.
 ### The advisor: one review per milestone
 
 When the test job is green and merged, start ONE advisor: the Agent tool with `subagent_type: "advisor"` and no `model`. It works in the push clone, so never while a push
-runs, and the push waits for it. Its brief: the push clone, the shared folder, the commit the milestone started from and the one it ends at, its
+runs. **Only the push waits for the review and its fix**: go on merging and starting the next milestone's jobs. Its brief: the push clone, the shared folder, the commit the milestone started from and the one it ends at, its
 goals (one line per job), the jobs' reports, the sources that decide. It works as `delta-worker` "Milestone review" says: compares where the milestone
 started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
 
 Then you decide, from its page:
 - **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE fix job for all of them. The same advisor checks that fix only, not everything again (SendMessage with the new commit).
-- **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push.
+- **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push the last commit the advisor passed. Jobs of the next milestone merged before the fix
+  → no push now: both milestones go out together, after the next one's test job and review.
 - **Refactor**: the fix job (or the next one) adds them to the repo's list of refactor candidates; no list: the handover, then the final report (`orchestrator-core` §6).
 
 A job that others will build on (a shared mechanism): ask the advisor for an early look at it while the next job starts. The merge doesn't wait for it.

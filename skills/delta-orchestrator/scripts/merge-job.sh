@@ -32,7 +32,8 @@ grep -qE '^[-* ]*New folders:' "$D/report-$job.md" ||
   { echo "STOPPED: the report doesn't name its new folders ('New folders: ...', each with delta add, or 'none')"; exit 1; }
 
 # 1. The suite's time, from the job's own run
-took=$(sed -nE 's/.*Summary \[ *([0-9.]+)s\].*/\1/p' "$D/report-$job.md" | tail -1)
+# (the summary line with the most tests: the others are filtered runs)
+took=$(sed -nE 's/.*Summary \[ *([0-9.]+)s\] *([0-9]+).*/\2 \1/p' "$D/report-$job.md" | sort -s -n -k1,1 | tail -1 | cut -d' ' -f2)
 no_suite=$(grep -cE '^[-* ]*Suite: (not needed|with the milestone)' "$D/report-$job.md")
 later=$(grep -cE '^[-* ]*Suite: with the milestone' "$D/report-$job.md")
 [ "$no_suite" = 0 ] || took= # a summary line in such a report is a filtered run
