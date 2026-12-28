@@ -34,8 +34,8 @@ grep -qE '^[-* ]*New folders:' "$D/report-$job.md" ||
 # 1. The suite's time, from the job's own run
 # (the summary line with the most tests: the others are filtered runs)
 took=$(sed -nE 's/.*Summary \[ *([0-9.]+)s\] *([0-9]+).*/\2 \1/p' "$D/report-$job.md" | sort -s -n -k1,1 | tail -1 | cut -d' ' -f2)
-no_suite=$(grep -cE '^[-* ]*Suite: (not needed|with the milestone)' "$D/report-$job.md")
-later=$(grep -cE '^[-* ]*Suite: with the milestone' "$D/report-$job.md")
+no_suite=$(grep -cE '^[-*` ]*Suite: (not needed|with the milestone)' "$D/report-$job.md")
+later=$(grep -cE '^[-*` ]*Suite: with the milestone' "$D/report-$job.md")
 [ "$no_suite" = 0 ] || took= # a summary line in such a report is a filtered run
 [ -n "$took" ] || [ "$no_suite" -gt 0 ] || { echo "STOPPED: the report has no suite summary line"; exit 1; }
 if [ -n "$took" ] && [ -s "$D/suite-time.txt" ] && [ "${SLOWER_OK:-}" != 1 ]; then
