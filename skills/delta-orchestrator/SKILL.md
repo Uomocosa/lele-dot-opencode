@@ -62,6 +62,7 @@ report, look at the lines a report points to.
   needs a build or a trial merge is an edit agent's job.
 - **Edit agents: up to 3 at once** (machine limit; reviewers that run tests and land workers count too).
 - **Parallel by default**; run a job alone only when it MOVES or RENAMES code other running jobs build on.
+  Jobs that each add a line to the same list file (such as a `mod.rs`): the first job adds all the lines and is merged before the others start.
 
 ### Starting from an approved plan
 
@@ -114,7 +115,7 @@ goals (one line per job), the jobs' reports, the sources that decide. It works a
 started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
 
 Then you decide, from its page:
-- **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE fix job for all of them. The same advisor checks that fix only, not everything again (SendMessage with the new commit).
+- **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE round for all of them: continue the worker that wrote the code, or a new job if they are in several workers' code. The same advisor checks that fix only, not everything again (SendMessage with the new commit).
 - **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push the last commit the advisor passed. Jobs of the next milestone merged before the fix
   → no push now: both milestones go out together, after the next one's test job and review.
 - **Refactor**: the fix job (or the next one) adds them to the repo's list of refactor candidates; no list: the handover, then the final report (`orchestrator-core` §6).
