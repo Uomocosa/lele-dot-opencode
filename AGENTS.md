@@ -117,7 +117,7 @@ Commit, push, merge, rebase or amend only when told to: by the user, by the brie
 
 ## CRITICAL: Git Hooks
 
-**If any git hook fails (pre-commit, pre-push, commit-msg, etc.), STOP immediately.** Do not retry, amend, or bypass the failure. Inspect the hook output, identify the root cause, and **propose a concrete solution** for the failure before proceeding. **NEVER run with `--no-verify` / `-n` (or `SKIP=*`) to bypass hooks unless explicitly prompted to do so by the user.** Bypassing is only allowed on direct user instruction, and must be confirmed.
+**If a git hook fails, never bypass it.** Read its output and find the root cause. Your own change caused it: fix it and commit again. Any other cause: **stop and propose a solution**. **NEVER run with `--no-verify` / `-n` (or `SKIP=*`) to bypass hooks unless explicitly prompted to do so by the user.** Bypassing is only allowed on direct user instruction, and must be confirmed.
 
 ## CRITICAL: Code Snippets — ALWAYS SHOW CODE (DEFAULT-ON, NON-NEGOTIABLE)
 
