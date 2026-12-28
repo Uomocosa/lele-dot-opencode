@@ -48,11 +48,6 @@ worker $JOB $PROMPT="":
     fi
     just -f "{{justfile()}}" _wait "$JOB"
 
-[doc('Merge a finished job into the shared folder and commit it. Fails unless MERGED, so: merge a && worker b')]
-[no-cd]
-merge $JOB:
-    @systemd-run --user --scope --quiet --slice=agents.slice "{{justfile_directory()}}/scripts/merge-job.sh" "$D" "$JOB"
-
 [doc("Print the path of a job's files; they stay mounted for an hour")]
 [no-cd]
 look $JOB:
