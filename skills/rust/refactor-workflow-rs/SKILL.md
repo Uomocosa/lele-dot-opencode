@@ -20,7 +20,7 @@ files or remarks from the user is a scope too: start from those.
 
 ## 1. Setup
 
-Run `~/.config/opencode/skills/lele-rs/references/WORKFLOW_SETUP.md`, and load `definition-abstraction` and
+Run `~/.config/opencode/skills/rust/lele-rs/references/WORKFLOW_SETUP.md`, and load `definition-abstraction` and
 `definition-functional-patterns`. Open the first reply with its **Setup:** proof block. While other agents work in the
 repo, only read: skip its baseline run, say so in the block, and do it before the first edit.
 

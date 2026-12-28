@@ -7,7 +7,7 @@ description: "Use when searching for Rust files whose primary pub item has zero 
 Find and report files whose primary `pub` item has zero internal consumers in the codebase.
 
 ## Phase −1 — CRITICAL setup (blocking)
-Run `~/.config/opencode/skills/lele-rs/references/WORKFLOW_SETUP.md` in full before searching:
+Run `~/.config/opencode/skills/rust/lele-rs/references/WORKFLOW_SETUP.md` in full before searching:
 load the listed skills, read RATIONALE.md + SMELLS.md + `lele-lint --rules-md` (+
 `lele-bevy-lint --emit rules-md` for Bevy crates), run the **baseline** `just lint|bevy-lint|clippy`,
 and open the first reply with the **Setup:** proof block. The lele layout changes what a

@@ -7,8 +7,8 @@ description: Use for ANY Rust work in this workspace. Load lele-syntax-rs first,
 
 > **MANDATORY — before naming, designing, reviewing, or editing ANY Rust:**
 > load `lele-syntax-rs`, then `read` BOTH
-> `~/.config/opencode/skills/lele-syntax-rs/references/RATIONALE.md` and
-> `~/.config/opencode/skills/lele-syntax-rs/references/SMELLS.md` in full.
+> `~/.config/opencode/skills/rust/lele-syntax-rs/references/RATIONALE.md` and
+> `~/.config/opencode/skills/rust/lele-syntax-rs/references/SMELLS.md` in full.
 > Loading *this* file is not the gate; the two reads are.
 
 > **CRITICAL: NEVER change a repo's `lele.toml` unless the user specifically requested that change in this conversation.**
@@ -82,7 +82,7 @@ signature. It exits instantly when no honest boundary is configured (so most cra
 
 ## Global Config Placement
 
-- Global skills live in `~/.config/opencode/skills/<name>/SKILL.md`.
+- Global skills live in `~/.config/opencode/skills/<group>/<name>/SKILL.md`; Rust ones in the group `rust`.
 - Project filtering lives in `projects/opencode.json: permission.skill`. Pattern `*-rs` already allows `lele-rs`, `rust-env-rs`, `itertools-rs`, `criterion-rs`, `rayon-rs`, `serde-rs`, `clap-rs`, `jiff-rs`, `bevy-rs`, and `avian-rs`; no explicit allow needed. Bare-name tools (`libp2p`, `freenet`) and the `-legacy` skills (`devenv-rs-legacy`) require an exact `allow` rule (they are not matched by any glob).
 - **Always-on vs on-demand (v2).** There is no `instructions[]` binding — v2 accepts the field but does not load its entries. Put always-on content in `AGENTS.md` (global or project); skills are advertised by `description` and loaded on demand via the `skill` tool, so the `description` is the only thing the model sees before loading. See `~/.config/opencode/AGENTS.md: Skill Loading (MUST)`.
 - **Tool-skill visibility rule:** a skill whose crate dependency is present should be *permitted* (`permission.skill: allow` — `*-rs` matches by glob; bare tools like `libp2p`/`freenet` and `*-legacy` skills need an exact `allow`) so it is advertised when relevant. Do not try to force-load it via `instructions[]` (no effect in v2); to put content in every prompt, add it to `AGENTS.md`.
@@ -119,7 +119,7 @@ Rationale: `clippy_config` (LELECORE012) forces `pedantic=deny` + `nursery=deny`
 checker and no combined hook config. Config is a workspace `lele.toml` plus one `lele.toml` per crate, consumed
 via `lele-lint --config lele.toml <crate>`; the `justfile` (tasks) + `prek.toml` (gates) are the source of truth for
 tasks and gates. The canonical template is at
-`~/.config/opencode/skills/lele-rs/references/lele-rust-config/`; the freenet overlay is in the
+`~/.config/opencode/skills/rust/lele-rs/references/lele-rust-config/`; the freenet overlay is in the
 `freenet` skill.
 
 ## Per-Repo Task Runner — Read First

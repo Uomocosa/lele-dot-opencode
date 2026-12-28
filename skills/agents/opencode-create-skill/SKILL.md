@@ -88,14 +88,25 @@ No `*-(language_fullname)` multi-variant pattern — reuse `*-rs`/`*-py`/`*-ts` 
 | `{{tool_name}}` (bare) | Language-agnostic tool | Cross-language platform/protocol | `libp2p`, `freenet`, `pixi` | `"name": "allow"` (exact) |
 | `*-rs` / `*-py` / `*-ts` | Language-specific | Any single-language content (tool crate + conventions) | `bevy-rs`, `lele-syntax-rs` | `"*-rs": "allow"` (glob) |
 
+### Where a skill goes
+
+Global skills are grouped: `~/.config/opencode/skills/<group>/<name>/`. The name stays unique across groups; permissions and
+the `skill` tool use the name only. After adding or moving one, run `~/.claude/scripts/sync-opencode-skills.sh`.
+
+| Group | Holds | Claude Code sees it |
+|---|---|---|
+| `agnostic/` | useful in any project, any language | everywhere |
+| `agents/` | running agents, workers and skills themselves | everywhere |
+| `rust/`, `python/` | one language, and tools only its projects use | in projects of that language |
+
 ### Three tiers of skills
 
 | Tier | Location | Scope | Example |
 |---|---|---|---|
-| **General — opencode** (`opencode-*`) | `~/.config/opencode/skills/` | Any project, any language | `opencode-git-workflow` |
-| **General — definitions** (`definition-*`) | `~/.config/opencode/skills/` | Any project, any language | `definition-function-taxonomy` |
-| **Language-specific** (`*-rs`/`*-py`/`*-ts`) | `~/.config/opencode/skills/` | Filtered per-project via permissions | `bevy-rs`, `lele-syntax-rs` |
-| **Language-agnostic tool** (bare) | `~/.config/opencode/skills/` | Always listed, never auto-loaded | `libp2p`, `freenet` |
+| **General — opencode** (`opencode-*`) | `agents/` or `agnostic/` | Any project, any language | `opencode-git-workflow` |
+| **General — definitions** (`definition-*`) | `agnostic/` | Any project, any language | `definition-function-taxonomy` |
+| **Language-specific** (`*-rs`/`*-py`/`*-ts`) | the language's group | Filtered per-project via permissions | `bevy-rs`, `lele-syntax-rs` |
+| **Language-agnostic tool** (bare) | the group of the projects that use it | Always listed, never auto-loaded | `libp2p`, `freenet` |
 | **Project-specific** | `.opencode/skills/` in each repo | That project only | Internal conventions |
 
 ### Per-project filtering

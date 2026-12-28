@@ -24,8 +24,8 @@ or editing, even one line — is gated on completing this BEFORE you answer or e
 
 1. load `lele-rs`, then load `lele-syntax-rs`;
 2. `read` BOTH of these **in full** (the `skill` tool does NOT inline them):
-   - `~/.config/opencode/skills/lele-syntax-rs/references/RATIONALE.md`
-   - `~/.config/opencode/skills/lele-syntax-rs/references/SMELLS.md`
+   - `~/.config/opencode/skills/rust/lele-syntax-rs/references/RATIONALE.md`
+   - `~/.config/opencode/skills/rust/lele-syntax-rs/references/SMELLS.md`
 
 Do not name, design, review, or edit Rust before both reads complete. Loading
 `lele-syntax-rs` alone is NOT compliance — those two files are a second hop.
@@ -56,15 +56,15 @@ outside `src/` (`/ponytail-debt`), or use a `///` note in `constants.rs` only.
 
 ## Skill Architecture
 
-Skills live in `~/.config/opencode/skills/<name>/SKILL.md` and are organized into three tiers:
+Skills live in `~/.config/opencode/skills/<group>/<name>/SKILL.md` (groups: `agnostic`, `agents`, `rust`, `python`; `opencode-create-skill` says which one) and are organized into three tiers:
 
 | Tier | Naming | Location | Visibility |
 |---|---|---|---|
-| **General — opencode** | `opencode-*` | `~/.config/opencode/skills/` | Always listed, never auto-loaded |
-| **General — definitions** | `definition-*` | `~/.config/opencode/skills/` | Always listed, never auto-loaded |
-| **Language-specific** | `*-rs`, `*-py`, `*-ts` | `~/.config/opencode/skills/` | Listed per-project via permissions |
-| **Language-agnostic tool** | `{{tool_name}}` (bare, no suffix) | `~/.config/opencode/skills/` | Always listed, never auto-loaded |
-| **Legacy (superseded)** | `*-legacy` | `~/.config/opencode/skills/` | Hidden by default; requires an exact `allow` |
+| **General — opencode** | `opencode-*` | `agents/` (`opencode-git-workflow`: `agnostic/`) | Always listed, never auto-loaded |
+| **General — definitions** | `definition-*` | `agnostic/` | Always listed, never auto-loaded |
+| **Language-specific** | `*-rs`, `*-py`, `*-ts` | the language's group | Listed per-project via permissions |
+| **Language-agnostic tool** | `{{tool_name}}` (bare, no suffix) | the group of the projects that use it | Always listed, never auto-loaded |
+| **Legacy (superseded)** | `*-legacy` | the language's group | Hidden by default; requires an exact `allow` |
 | **Project-specific** | Any valid name | `.opencode/skills/` in repo | Listed for that project only |
 
 **Naming rules:**

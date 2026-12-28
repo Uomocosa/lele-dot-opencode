@@ -19,7 +19,7 @@ Load `blind-review-file-rs` and follow its Setup. Its steps 2–4 are the per-fi
 ## 2. Sample
 
 ```bash
-python3 ~/.config/opencode/skills/blind-review-crate-rs/scripts/sample.py <crate> --count <n> [--weight churn] [--seed N] 2>&1
+python3 ~/.config/opencode/skills/rust/blind-review-crate-rs/scripts/sample.py <crate> --count <n> [--weight churn] [--seed N] 2>&1
 ```
 
 Echo the seed and the picked files. `--weight churn` favours often-changed files; `size` favours
@@ -42,7 +42,7 @@ subagents **in parallel** (one per file), then all round-2 continuations in para
 ## 5. Record
 
 ```bash
-python3 ~/.config/opencode/skills/blind-review-crate-rs/scripts/sample.py <crate> --record <file>... 2>&1
+python3 ~/.config/opencode/skills/rust/blind-review-crate-rs/scripts/sample.py <crate> --record <file>... 2>&1
 ```
 
 ## Hard rules
