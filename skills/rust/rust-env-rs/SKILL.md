@@ -1,6 +1,6 @@
 ---
 name: rust-env-rs
-description: Use for the preferred non-Nix Rust dev environment — rust-toolchain.toml (toolchain), a justfile (tasks), a prek.toml hook config (git hook gate), and .cargo/config.toml (target-dir/jobs). Covers workspace layout (crates/, root Cargo.toml) a workspace lele.toml plus one lele.toml per crate, and one root clippy.toml per repo. Nix/devenv is legacy (see devenv-rs-legacy).
+description: Use for the preferred non-Nix Rust dev environment — rust-toolchain.toml (toolchain), a justfile (tasks), a prek.toml hook config (git hook gate), and .cargo/config.toml (target-dir/jobs). Covers workspace layout (crates/, root Cargo.toml) a workspace lele.toml plus one lele.toml per crate, and one root clippy.toml per repo. Nix/devenv is deprecated.
 ---
 
 # rust-env-rs — Rust Dev Environment (no Nix)
@@ -168,8 +168,3 @@ Binaries that need OS packages document them in the repo `README` (no `setup.sh`
 - Linux (bevy/freenet): `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libx11-dev mesa-vulkan-drivers ffmpeg`
 - macOS: `brew install ffmpeg`; Windows: `winget install Gyan.FFmpeg`
 - Pure-Rust crates need none.
-
-## Legacy
-
-Crates that still carry `devenv.nix`/`devenv.yaml` use the opt-in `devenv-rs-legacy` skill. Do not
-add `devenv.nix` to new repos.

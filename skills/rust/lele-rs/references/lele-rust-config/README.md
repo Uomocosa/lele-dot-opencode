@@ -4,7 +4,6 @@ Two variants:
 
 - **Non-Nix (preferred)** — `rust-toolchain.toml` + `justfile` + `prek.toml` + `.cargo/config.toml`.
   See the `rust-env-rs` skill.
-- **Nix/devenv (legacy, opt-in)** — `devenv.nix` + `devenv.yaml`. See the `devenv-rs-legacy` skill.
 
 Copy these files to a crate (or workspace) root, replacing `<crate>` with the crate name:
 
@@ -19,6 +18,5 @@ Copy these files to a crate (or workspace) root, replacing `<crate>` with the cr
 - `.cargo/config.toml` — optional `[build] target-dir` (space-in-path) + `jobs`.
 - `src/lib.rs` / `src/hello.rs` — minimal demo for the `single_field_newtype` `Deref` newtype.
 - `.gitignore` — `target/`, `.devenv/`, etc.
-- **(legacy)** `devenv.nix` / `devenv.yaml` — only for crates that still use Nix.
 
 Invoke `/lele-rust-config` to audit/fix an existing crate or `/lele-rust-config create <name>` to scaffold.

@@ -11,8 +11,8 @@ violation; the proof-of-setup block (step 6) makes a skipped step visible to the
 | Always | `lele-rs`, then `lele-syntax-rs` |
 | A crate under review depends on `bevy` | `bevy-rs` (and `avian-rs` for `avian2d`/`avian3d`) |
 | … on `libp2p` / `freenet-stdlib` / `freenet` | `libp2p` / `freenet` |
-| … on `serde`, `clap`, `jiff`, `rayon`, `criterion`, `itertools`, `reqwest` | the matching `*-rs` skill |
-| The workflow touches `rust-toolchain.toml`, `justfile`, `prek.toml`, `.cargo/config.toml` | `rust-env-rs` (legacy `devenv.nix`: `devenv-rs-legacy`) |
+| … on `serde`, `clap`, `criterion`, `reqwest` | the matching `*-rs` skill |
+| The workflow touches `rust-toolchain.toml`, `justfile`, `prek.toml`, `.cargo/config.toml` | `rust-env-rs` |
 | The crate has a `state_machine/` folder | `definition-state-machine` |
 
 Decide from each crate's `Cargo.toml` `[dependencies]` and `[dev-dependencies]`, not from memory.

@@ -26,19 +26,15 @@ This is the entrypoint for all Rust work. Read this file first, then load the le
 | Workspace `vocabulary` crate — what is a term, what moves there, domain layout, prelude | `vocabulary-pattern-rs` |
 | `__basic__/` container — role files, flat re-export, graduation, opting a crate out | `basics-pattern-rs` |
 | Rust dev env — toolchain, tasks, hooks, cargo config (preferred) | `rust-env-rs` |
-| Nix/devenv dev env (LEGACY; opt-in only) | `devenv-rs-legacy` |
 | Bevy ECS Plugin/Component/System patterns (bevy 0.19, Rust) | `bevy-rs` |
 | P2P networking SwarmBuilder, transports, stream protocols | `libp2p` |
 | Freenet contracts, delegates, WebSocket clients, node roles/ring, CRDT state design | `freenet` (+ its `glossary/`, `references/`) |
 | Avian physics determinism caveat, rollback (Rust) | `avian-rs` |
 | Git history, commits, branches, rebase, stash | `opencode-git-workflow` |
 | Crate tag CI (test/build/release tag scheme) | `crate-tag-ci` (project skill `.opencode/skills/crate-tag-ci`) |
-| Extra iterator adaptors, `Itertools` trait, `iproduct!`/`izip!` | `itertools-rs` |
 | Statistics-driven microbenchmarks, groups, `black_box`, `cargo bench` | `criterion-rs` |
-| Data parallelism, `par_iter`, `join`/`scope`, thread pools | `rayon-rs` |
 | Serialization, `Serialize`/`Deserialize`, `rename_all`/`flatten`, data formats | `serde-rs` |
 | CLI parsing, `Parser`/`Args`/`Subcommand`/`ValueEnum`, `#[command]`/`#[arg]` | `clap-rs` |
-| Date-time, `Zoned`/`Timestamp`/`Span`, time zones, Temporal format | `jiff-rs` |
 | Function taxonomy — pure/impure vs honest/dishonest definitions, pseudocode | `definition-function-taxonomy` |
 | State machines — one `update` entrypoint, `State`/`Input`/`Output`, transitions `-> Output` | `definition-state-machine` + `lele-syntax-rs` (RATIONALE *State machines*) |
 | Abstraction — object vs action vs question, deep vs shallow, name/scope gradient, wrong abstraction | `definition-abstraction` + `lele-syntax-rs` (RATIONALE §13, SMELLS S5–S7) |
@@ -62,7 +58,7 @@ signature. It exits instantly when no honest boundary is configured (so most cra
    them: `lele-syntax-rs/references/RATIONALE.md` and
    `lele-syntax-rs/references/SMELLS.md`. Do not design, name, or review anything before
    reading both.
-3. `rust-env-rs` — when touching `rust-toolchain.toml`, `justfile`, `prek.toml`, `.cargo/config.toml`, or the workspace/`lele.toml` layout. Legacy: `devenv-rs-legacy` for crates that still ship `devenv.nix`.
+3. `rust-env-rs` — when touching `rust-toolchain.toml`, `justfile`, `prek.toml`, `.cargo/config.toml`, or the workspace/`lele.toml` layout.
 4. Domain skill (`bevy-rs`, `libp2p`, `freenet`, `avian-rs`, ...) — when the crate depends on that engine/protocol.
 
 ## Naming workflow (MUST)
@@ -80,13 +76,6 @@ signature. It exits instantly when no honest boundary is configured (so most cra
    implementation. Stop and ask; never introduce one silently and report it afterwards.
 6. **Re-read recent history before planning** (`git log -5 --stat`). A plan can be stale.
 
-## Global Config Placement
-
-- Global skills live in `~/.config/opencode/skills/<group>/<name>/SKILL.md`; Rust ones in the group `rust`.
-- Project filtering lives in `projects/opencode.json: permission.skill`. Pattern `*-rs` already allows `lele-rs`, `rust-env-rs`, `itertools-rs`, `criterion-rs`, `rayon-rs`, `serde-rs`, `clap-rs`, `jiff-rs`, `bevy-rs`, and `avian-rs`; no explicit allow needed. Bare-name tools (`libp2p`, `freenet`) and the `-legacy` skills (`devenv-rs-legacy`) require an exact `allow` rule (they are not matched by any glob).
-- **Always-on vs on-demand (v2).** There is no `instructions[]` binding — v2 accepts the field but does not load its entries. Put always-on content in `AGENTS.md` (global or project); skills are advertised by `description` and loaded on demand via the `skill` tool, so the `description` is the only thing the model sees before loading. See `~/.config/opencode/AGENTS.md: Skill Loading (MUST)`.
-- **Tool-skill visibility rule:** a skill whose crate dependency is present should be *permitted* (`permission.skill: allow` — `*-rs` matches by glob; bare tools like `libp2p`/`freenet` and `*-legacy` skills need an exact `allow`) so it is advertised when relevant. Do not try to force-load it via `instructions[]` (no effect in v2); to put content in every prompt, add it to `AGENTS.md`.
-
 ## Build Verification
 
 Preferred (no Nix): `rust-toolchain.toml` provisions the toolchain; `just <recipe>` runs the tasks
@@ -94,11 +83,10 @@ Preferred (no Nix): `rust-toolchain.toml` provisions the toolchain; `just <recip
 
 - Local equivalent: `cargo build --all-targets --all-features && cargo clippy --all-targets --all-features -- -D warnings && cargo fmt -- --check && cargo nextest run --all-targets --all-features && lele-lint --config lele.toml .`
 - At the end of every non-trivial change run `cargo clippy --all-targets --all-features -- -D warnings` (`just clippy`) before the linter (`just lint` / `lele-lint --config lele.toml .`); fix `clippy -D warnings` first, then lint violations. **Agents NEVER run `bacon` — `bacon clippy` is USER-ONLY (TUI).**
-- Legacy (crates that still ship `devenv.nix`): `devenv tasks run lele:clippy 2>&1`, `devenv tasks run lele:lint 2>&1` — each leaf does one job; raw `cargo … 2>&1` is the fallback only when neither `justfile` nor `devenv.nix` is present.
 
 Path with spaces (e.g. `[AAI] Agentic AI`): set `[build] target-dir = "/tmp/frt-build"` (with `jobs = 6`) in `.cargo/config.toml`. `CARGO_TARGET_DIR` in the `[env]` table does NOT redirect cargo's target dir.
 
-> **CRITICAL — NO PIPE:** never pipe a task runner (`devenv tasks run`, `just`) to `| tail`/`| head`/`| grep`. Pipes swallow output and hide diagnostics; always append `2>&1` on the caller.
+> **CRITICAL — NO PIPE:** never pipe `just` to `| tail`/`| head`/`| grep`. Pipes swallow output and hide diagnostics; always append `2>&1` on the caller.
 
 ## `#[allow(clippy::…)]` Gate — IMPORTANT — REALLY IMPORTANT
 
@@ -125,10 +113,8 @@ tasks and gates. The canonical template is at
 ## Per-Repo Task Runner — Read First
 
 Before any `cargo build` / `cargo clippy` / `cargo nextest run` / `lele-lint` on a repo, read its
-`justfile` (legacy: `<crate>/devenv.nix`). If a `justfile` exists, run `just <recipe>`; only fall
-back to raw `cargo nextest run --all-targets --all-features 2>&1` / `cargo clippy --all-targets --all-features -- -D warnings 2>&1` when neither exists. A workspace keeps `[profile.*]` and
+`justfile`. If it exists, run `just <recipe>`; only fall
+back to raw `cargo nextest run --all-targets --all-features 2>&1` / `cargo clippy --all-targets --all-features -- -D warnings 2>&1` when it doesn't. A workspace keeps `[profile.*]` and
 `[workspace.dependencies]` at the root `Cargo.toml`, with crates under `crates/`. **Agents NEVER run `bacon` — it is USER-ONLY.**
 
-Legacy: `devenv-rs-legacy` owns the per-crate `devenv.nix` engine (opt-in only — it is denied by
-default; a project must add an exact `devenv-rs-legacy` allow). After editing `devenv.nix`, re-enter
-`devenv shell` to regenerate hooks. Do not add `devenv.nix` to new repos — use `rust-env-rs`.
+Do not add `devenv.nix` to a repo: Nix is deprecated, use `rust-env-rs`.

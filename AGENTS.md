@@ -64,20 +64,18 @@ Skills live in `~/.config/opencode/skills/<group>/<name>/SKILL.md` (groups: `agn
 | **General — definitions** | `definition-*` | `agnostic/` | Always listed, never auto-loaded |
 | **Language-specific** | `*-rs`, `*-py`, `*-ts` | the language's group | Listed per-project via permissions |
 | **Language-agnostic tool** | `{{tool_name}}` (bare, no suffix) | the group of the projects that use it | Always listed, never auto-loaded |
-| **Legacy (superseded)** | `*-legacy` | the language's group | Hidden by default; requires an exact `allow` |
 | **Project-specific** | Any valid name | `.opencode/skills/` in repo | Listed for that project only |
 
 **Naming rules:**
 
-* **General — opencode (`opencode-*`):** General opencode workflow/tooling skills (e.g., `opencode-git-workflow`, `opencode-mcp`, `opencode-create-skill`). Always general, never language-specific.
+* **General — opencode (`opencode-*`):** General opencode workflow/tooling skills (e.g., `opencode-git-workflow`, `opencode-create-skill`). Always general, never language-specific.
 * **General — definitions (`definition-*`):** General language-agnostic definitions and pseudocode (e.g., `definition-function-taxonomy`). Always general, never language-specific.
 * **Language-specific (`*-rs`, `*-py`, `*-ts`):** Any skill whose content is tied to a single language MUST carry the suffix — this includes language-specific tools/crates (e.g., `bevy-rs`, `avian-rs` are Rust crates) and convention skills (e.g., `lele-syntax-rs`). A language-specific skill without a suffix is a violation.
 * **Language-agnostic tool (bare `{{tool_name}}`):** A tool available independent of language (protocol, platform, or cross-language tool) MUST be bare with no suffix (e.g., `libp2p`, `freenet`). Adding `-rs`/`-py`/`-ts` to a language-agnostic tool is a violation. Main example: `libp2p` stays `libp2p`, not `libp2p-rs`.
-* **Legacy (`*-legacy`):** A superseded skill kept for old crates (e.g. `devenv-rs-legacy`). The name matches no allow glob, so it is hidden by default and must be listed by exact name to be loaded — this keeps stale tooling out of new work.
 
 No `*-(language_fullname)` multi-variant pattern — if a tool ships as a Rust crate, it is `*-rs`; the agnostic protocol is the bare name.
 
-**Tool permission rule:** Language-agnostic bare tools (`libp2p`, `freenet`, `pixi`) and `*-legacy` skills are NOT matchable by glob patterns. They must be listed by their exact full name as `skill` rules in `permissions`:
+**Tool permission rule:** Language-agnostic bare tools (`libp2p`, `freenet`, `pixi`) are NOT matchable by glob patterns. They must be listed by their exact full name as `skill` rules in `permissions`:
 ```json
 { "action": "skill", "resource": "libp2p", "effect": "allow" }
 ```
