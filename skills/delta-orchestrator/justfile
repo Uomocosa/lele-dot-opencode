@@ -42,7 +42,7 @@ worker $JOB $PROMPT="":
         done
         exec 9>&-
       fi
-      if [ ! -d "$build" ]; then rm -rf "$build.new"; cp -a --reflink=auto "$SEED" "$build.new"; mv "$build.new" "$build"; echo "build folder: copied"; fi
+      if [ ! -d "$build" ]; then rm -rf "$build.new"; rsync -aH --exclude=/debug/incremental "$SEED/" "$build.new"; mv "$build.new" "$build"; echo "build folder: copied"; fi
       just -f "{{justfile()}}" _start "$JOB" "$HOME/.cache/pi-start" "$build" "/delta-join $(cat "$D/child-$JOB.id")" \
         "$UNIT/$JOB: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then: ${PROMPT:-read and do $D/brief-$JOB.md}"
     fi
