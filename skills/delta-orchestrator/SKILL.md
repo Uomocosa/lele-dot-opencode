@@ -138,7 +138,7 @@ a crash only means starting the worker again. The commands are `just` recipes; r
 export D=<absolute work dir>; J=<this skill's folder>/justfile
 just -f $J                                  # lists the commands
 just -f $J worker <job>                     # creates the job's thread, starts a worker on brief-<job>.md, waits for it
-just -f $J worker <job> "<prompt>"          # another round: same thread and files, new chat
+just -f $J worker <job> "<prompt>"          # another round, also after its merge: same thread and files, and it remembers a short version of its chat
 just -f $J merge <job> && just -f $J worker <next job>
 just -f $J look <job>                       # prints the path of a job's files, mounted for an hour
 just -f $J land <n> <commit> "<milestone>"  # push worker, in the push clone
@@ -152,6 +152,9 @@ Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-
 - If the wait times out first, the worker keeps running: `worker <job>` again, without a prompt, only waits.
 - **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
   the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
+- **Continue or start new?** Changes to the same code: one job, if you know them in advance. If one comes up later, continue the worker that did that
+  code well: refresh its copy (`delta` §2), write a new `msg-<job>.txt`, then `worker <job> "<prompt>"`. Start a new worker for other code, after a
+  misunderstanding, and for every review.
 - You can't steer a worker while it runs. Stop it with `systemctl --user stop <UNIT>-<job>`, then another round with the correction.
 - **Read-only workers (scans, plans) run in opencode**, as `opencode-orchestrator` launches them, with `--agent plan`, in the shared folder. They can't write
   files: the answer is their final message; save it in the work dir. The shared folder may move on meanwhile, so they cite the commit they read.
