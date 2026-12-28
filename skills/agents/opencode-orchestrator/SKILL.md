@@ -5,9 +5,8 @@ description: Orchestrate opencode workers on the FREE_MODEL / EFFICIENT_MODEL / 
 
 # opencode orchestrator
 
-**First load the `orchestrator-core` skill and follow it** (role, model tiers
-choice, prepare, brief, verify, decide, report). This file only adds the opencode
-specifics.
+**First load the `orchestrator-core` skill, read its `references/without-delta.md` (repo without Delta), and follow them.**
+This file only adds the opencode specifics.
 
 Request: $ARGUMENTS
 
@@ -17,7 +16,7 @@ Request: $ARGUMENTS
 `Agent`/`Task` tool or any Claude subagent as a worker, not even "to go faster" or for one
 small step. If `opencode` is missing or fails to start, STOP and tell the user.
 
-- Model: `-m <tier model>`, the opencode column of orchestrator-core §0 (after overrides).
+- Model: `-m <tier model>`, `model-roster` (after overrides).
 - Effort is the `#variant` suffix of the model. An unknown variant fails at once with
   "Variant unavailable for <model>: <variant>" (checked 2026-11-15).
 - Read-only plans (any tier): add `--agent plan`.

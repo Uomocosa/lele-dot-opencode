@@ -6,9 +6,8 @@ disable-model-invocation: true
 
 # Claude orchestrator
 
-**First load the `orchestrator-core` skill and follow it** (role, model tiers
-choice, prepare, brief, verify, decide, report). This file only adds the Claude Code
-specifics.
+**First load the `orchestrator-core` skill, read its `references/without-delta.md` (repo without Delta), and follow them.**
+This file only adds the Claude Code specifics.
 
 Request: $ARGUMENTS
 

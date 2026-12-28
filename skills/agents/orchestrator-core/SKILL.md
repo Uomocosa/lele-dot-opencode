@@ -139,7 +139,7 @@ old one passed, run the OLD one first: if it passes, the difference is in the po
   bisect name the commit, then fix it. Workers that wait longer than they work mean something in the setup needs changing: find the
   cause and tell the user.
 - **Slow single tests.** In every full-suite log, look for tests the runner marks (nextest: `SLOW`) or that take a large share of the
-  suite, and tell the user right away: name and file:line, time, what makes it big, options that keep the coverage. The user decides
+  suite, and tell the user right away: name and file:line, time, what makes it big, options that keep the coverage (workers put them in their report). The user decides
   about an old slow test: never speed-tune it on your own, never just raise timeouts. Typical cause: one test loads every fixture
   into one big setup; one small setup per fixture keeps the coverage.
 

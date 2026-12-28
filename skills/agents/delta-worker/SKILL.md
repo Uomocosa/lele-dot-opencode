@@ -30,11 +30,7 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   top of the report.
 - **Before you report, once**: format, lint, clippy until clean (Rust repos: `just fmt`, `just lint`, `just clippy`). The merge runs them as commit hooks, and no
   hooks exist in your checkout. Then the report has the line `Suite: with the milestone`.
-- **Test job** (the brief says so): run the whole fast suite without stopping at the first failure (`just test`), with a time limit far above its own time, since the build queue counts
-  too. Read ALL failures, sort them by cause, look the intended change up in the plan and the jobs' reports, fix everything, compile. Then one filtered run of
-  what had failed; when that is green, format, lint, clippy and the whole suite again, until green. A test changes only when the plan or the source says the behaviour
-  changed: the report lists each one with that sentence. Also run the ignored known bugs and re-enable those that pass. The report has each cause, its fix, and the runner's
-  summary line of the last run.
+- **Test job** (the brief says so): also read `references/test-job.md`.
 - **A second problem** found on the way: label it, record it with a proposed solution, leave it alone. Fix it only if it is a
   blocker for your job, a regression you caused, or your own goal isn't met.
 - **A test still fails after a fix you expected to work**: leave it, finish the other causes, then stop and report what you expected, what happened, and your
@@ -44,9 +40,8 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
 - **Stop and ask only** when the source contradicts the plan, a protected file must change, the baseline doesn't build, or a test stays red (above). First finish every part that
   doesn't depend on it.
 - **Debug probes** (`panic!("DEBUG…")`, temporary prints) are removed before you hand back.
-- **Implementing another agent's plan**: read the plan file, then ask its author's thread about anything unclear:
-  `delta thread ask --thread <id> "<question>"`. The plan file wins over the answer. If the plan is wrong, say so in
-  the report with the evidence; don't silently do something else.
+- **Another agent's plan**: ask its author's thread about anything unclear, `delta thread ask --thread <id> "<question>"`; the plan
+  file wins over the answer. If the plan is wrong, say so in the report with the evidence; don't silently do something else.
 - **Hand-back = write the report file** the brief names (absolute path, outside your checkout), then end your turn.
   Always write it, also when you stop early. It holds what is needed to judge the job, nothing else; rule tables, red lines and long output go in
   `<report name>-details.md`:
@@ -58,17 +53,7 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
 - **Plan job**: only read (code, skills, sources, past threads); no edits, builds or merges. Two files: the report (what is needed to
   decide: verdict, what must change and why, sources, open questions, a short snippet where it helps) and `<report name>-details.md`
   (the full job plan, long previews, tables) for the agent that does the job. `file:line` for every claim.
-- **Milestone review (you are the advisor)**: no fixes, no agents, no decisions; the orchestrator decides. `git diff <start>..HEAD` is the work.
-  1. From the goals, the sources and the diff alone: does each job's main result work, and what did it break? Then read the authors' reports and compare.
-  2. The test job ran the whole suite on this commit: read its report, above all the tests it changed, and compare the suite's time with the one in the brief. Don't repeat the
-     suite; run single tests to prove a finding.
-  3. Look where jobs meet (two jobs changing the same behaviour), at asserts that were weakened or removed, and at known bugs that are really one of the first three labels.
-  4. Is it more code than the goals needed? `git diff --stat <start>..HEAD` only tells you where to look: a file that grew much more than its
-     neighbours, or many new tests in one place. Read there for the same shape written by two jobs, a file that took on a second job, tests that repeat a
-     scenario. A finding names the copies and what would replace them. Size alone is never a finding, and there is no limit to stay under.
-  Prove a "must fix" with a throwaway test or a failing command; undo it. The report is one page with four lists: **must fix** (blocker, regression, unmet goal),
-  **record** (known bugs, each with the test to add), **refactor** (from step 4) and **ignore** (one line each, why). Evidence goes in `<report name>-details.md`. Nothing to fix is a good result: say so.
-  Tag each finding about how the code is written: `[rule broken: <skill>]`, `[rule unclear: <skill>]` or `[no rule]`.
+- **Milestone review** (you are the advisor): also read `references/milestone-review.md`.
 - **After a refresh** (the orchestrator tells you it merged the parent into your child): find every conflict
   marker (`grep -rln '^<<<<<<<' .`), resolve each keeping both sides' intent, update the report. Then the checks:
   - every conflict is two sides adding entries to a list (imports, exports, registries): format and compile, whatever else came in without a conflict;

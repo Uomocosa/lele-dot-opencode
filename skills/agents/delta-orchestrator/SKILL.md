@@ -5,9 +5,8 @@ description: Use when orchestrating work in a repo set up for Delta (delta.dev, 
 
 # Delta orchestrator
 
-Load `orchestrator-core` and `delta` and follow them (role, brief, verify, decide, report), with the Delta specifics below
-instead of its worker-launch, code-mapping, one-editor-per-directory, commit/push and branch rules. Models:
-`model-roster`: scans and plans in opencode (FREE_MODEL first); edits, conflicts and landing in Pi (EFFICIENT_MODEL); the advisor is a Claude agent.
+Load `orchestrator-core` and `delta` and follow them, with the Delta specifics below. Models: scans and plans in opencode
+(FREE_MODEL first); edits, conflicts and landing in Pi (EFFICIENT_MODEL); the advisor is a Claude agent.
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
@@ -22,7 +21,7 @@ conversation's epic.
 - **The shared folder is always clean.** Nobody edits, builds or tests in it (only the commit hooks do). It changes only in "Merge and commit" (§3),
   under the lock.
 - **A git branch** is for a big rewrite or an experiment, when the user asks for one.
-- **The shared folder must be a mounted Delta worktree** (`delta` §2, "shared folder"): in a plain checkout everything seems to
+- **The shared folder must be a mounted Delta worktree** (`delta`'s `references/setup.md`): in a plain checkout everything seems to
   work, but Agent Blame links no line to a conversation.
 - Delta's app UI is not used; everything is CLI.
 
@@ -39,17 +38,15 @@ The user starts it from the phone or desktop in the shared folder (one Remote Co
 
 ## 3. How the orchestrator works: the head, not the hands
 
-The orchestrator keeps the goal, splits the work, starts workers and decides. Workers read, plan, edit, test,
-resolve conflicts and land; the advisor reviews. Its own commands are few: create a child, start a worker, merge, read a
-report, look at the lines a report points to.
+Workers read, plan, edit, test, resolve conflicts and land; the advisor reviews. Your own commands are few: start a worker,
+merge, read a report, look at the lines a report points to.
 
 - **Never read widely.** Need to know something about the code, the sources or an old job? Send a plan worker, or
   ask the thread that knows (`delta thread ask --thread <id> "<question>"`, 10-30 s). Open only the exact lines a
   report points to.
 - **Read decision pages, not details.** A plan or review report holds everything needed to decide, and nothing else:
-  verdict, what must change and why, sources, open decisions. The rest is in a separate `-details` file for the agent that does the job. A
-  question the page leaves open goes to its author (`thread ask`), not to the details file. Briefs point to files; they
-  don't repeat them.
+  verdict, what must change and why, sources, open decisions. The rest is in a `-details` file for the agent that does the job. A
+  question the page leaves open goes to its author (`thread ask`). Briefs point to files; they don't repeat them.
 - **Read only what the next step needs.** Start with the handover. Of a plan, read only the sections of jobs that can
   start now (`grep -n '^#'`, then those lines). Files written for agents (rule files, briefs) are passed by path: open one
   only to change it. Of an edit report you read the result, the problems and the open questions; the advisor reads the rest. Waiting is not a reason to read ahead.
@@ -68,8 +65,7 @@ report, look at the lines a report points to.
 
 **Work until the whole plan is done.** Called without a task, the job is the plan approved in this conversation (no
 plan yet: `delta-plan`). You decide how many plan and edit agents it needs and start the next job when one ends; don't stop
-after a step to report or ask whether to go on. Ask the user only what is theirs to decide (`orchestrator-core` §4), with your recommendation, and go on
-with every job that doesn't depend on the answer.
+after a step to report or ask whether to go on. What is the user's to decide: `orchestrator-core` §4.
 
 **Keep a handover**, `<work dir>/handover.md`, only what the next conversation needs to go on: done, running jobs with their thread ids, next jobs with
 their plan files, later jobs and what they wait for, decisions, questions, problems, the full suite's last test time (`orchestrator-core` "Timings"). Update it whenever a job starts or is
@@ -132,8 +128,8 @@ responsible and you start a fix job.
 
 ## 4. Starting a worker
 
-Workers are background commands: no tmux, no launch scripts of your own. Delta keeps every conversation and file, so a reboot or
-a crash only means starting the worker again. The commands are `just` recipes; run them from the shared folder:
+Workers are background commands; no launch scripts of your own. Delta keeps every conversation and file: after a reboot or crash,
+start the worker again. Run the recipes from the shared folder:
 
 ```bash
 export D=<absolute work dir>; J=<this skill's folder>/justfile
@@ -167,34 +163,26 @@ Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-
 
 ## 5. The brief
 
-Write it with the Write tool, one file per job; never with a shell heredoc or a generator script (unescaped backticks
-once ran a whole test suite and pasted 300 KB into a brief).
+What `orchestrator-core` §2 says, plus the below. Write it with the Write tool, one file per job; never with a shell heredoc or a
+generator script (unescaped backticks once ran a whole test suite and pasted 300 KB into a brief).
 
-- Goal in one sentence, the job's tasks as a list, and what "done" looks like.
+- The job's tasks as a list.
 - **The brief itself names the few files to read in full**, chosen for this job; a list inside `worker-env.md` goes unread. The report starts with `Read: <those files>`.
 - An answer that the next jobs need too goes into `worker-env.md` at once, and a rule there that caused the question is corrected.
 - Don't copy skill rules into a brief; name the skill. A copied rule hides that the skill isn't working.
 - The plan file and the thread to ask about it. The plan file wins over what `thread ask` answers.
 - WHERE the code goes (the owning file / module), not only what may be edited.
-- The source text that decides the behaviour (spec, rules document), quoted: a plan agent collects it, you check the
-  deciding sentence. "No other citations": workers invent quotes.
+- The source text that decides the behaviour: a plan agent collects it, you check the deciding sentence. "No other citations":
+  workers invent quotes.
 - "If the baseline doesn't build, stop and ask."
-- "Before changing production code on a red test, check the test's own setup." What to test (`orchestrator-core` §1b), no pipes on build tools, the failing-test stop (`orchestrator-core` §2).
+- "Before changing production code on a red test, check the test's own setup." No pipes on build tools.
 - Absolute path of the report file (and, for plan and review jobs, of its `-details` file). Plus the repo's brief rules from `delta-repo-notes`.
 
 ## 6. Pitfalls (Delta's own: `delta` §3)
 
-- **Preferences live in skills, not in memory**: memory belongs to one folder on one PC. A lasting preference the user
-  states goes into the skill it belongs to (propose the edit).
 - Project-scope Claude plugin installs are per folder path; auto-recording needs `.delta/settings.json`
   (private mode) in the copy; Remote Control needs workspace trust. Set all three once per shared folder.
 
-### Standing preferences
-
-- A plan or design talk is read-only: no edits, no new branches. Throwaway trial merges and checks in a temporary
-  folder are fine; delete them afterwards.
-- Show code previews (before/after) when proposing a change, and code snippets when reporting one.
-- Domain-rule questions are never the user's: settle them from the source. Mirror the source's structure; a stopgap
-  is told to the user first.
-- New or changed flags, commands, recipes and scripts, also in the work dir: global instructions, "ask first". No AI attribution in commits.
+- A plan or design talk is read-only: no edits, no new branches. Throwaway trial merges and checks in a temporary folder are fine;
+  delete them afterwards. Show code previews (before/after) when proposing a change, and snippets when reporting one.
 - Extend an existing test before adding a new one; for a bug fix, see it red first.
