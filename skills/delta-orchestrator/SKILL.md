@@ -104,7 +104,7 @@ handover and go on.
 
 When the milestone's jobs are merged, start ONE test job, an edit agent like the others: its brief says "test job", and names the plan, the milestone's start commit, the reports of
 its jobs and the last suite time. It works as `delta-worker` "Test job" says and is merged like any job. Failures left → `orchestrator-core` "Escalation on failure".
-Meanwhile start jobs of the next milestone that don't build on what fails.
+Meanwhile start and merge the next milestone's jobs that don't build on what fails: only the push waits.
 
 ### The advisor: one review per milestone
 
