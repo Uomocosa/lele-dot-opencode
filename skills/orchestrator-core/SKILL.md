@@ -113,7 +113,7 @@ The orchestrator splits the work; a worker never gets more than one job.
   pushed on the current branch `<name>`".
 - **The test job** gets the jobs' reports and the plan: they say what was meant to change. A failure is a mistake in the code, or a test that states the old
   behaviour; only the plan or the source may say it is the second. It never weakens a test to get green. A failure nobody can explain: bisect over the milestone's commits.
-- While the test job runs, start jobs of the next milestone that don't build on what is failing.
+- While the test job runs, start and merge the next milestone's jobs that don't build on what is failing: only the push waits.
 - Slow suites never run inside an editing job unless the job is about that suite.
 
 ## 2. Write the brief
