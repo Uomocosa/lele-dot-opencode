@@ -138,7 +138,7 @@ a crash only means starting the worker again. The commands are `just` recipes; r
 export D=<absolute work dir>; J=<this skill's folder>/justfile
 just -f $J                                  # lists the commands
 just -f $J worker <job>                     # creates the job's thread, starts a worker on brief-<job>.md, waits for it
-just -f $J worker <job> "<prompt>"          # another round: same thread, files and conversation
+just -f $J worker <job> "<prompt>"          # another round: same thread and files, new chat
 just -f $J merge <job> && just -f $J worker <next job>
 just -f $J look <job>                       # prints the path of a job's files, mounted for an hour
 just -f $J land <n> <commit> "<milestone>"  # push worker, in the push clone
