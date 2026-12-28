@@ -1,6 +1,6 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans and plans), merges and commits their work there under a lock, has an advisor review each milestone once, and pushes with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans and plans), who land their own commits there with git, has an advisor review each milestone once, and pushes with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
 ---
 
 # Delta orchestrator
@@ -18,8 +18,8 @@ conversation's epic.
 
 - **All orchestrators share the repo folder and its branch** (`<int>`). One conversation = one Delta thread; every worker = a
   child thread with its own isolated copy. No branch or copy per orchestrator, no pull requests between them.
-- **The shared folder is always clean.** Nobody edits, builds or tests in it (only the commit hooks do). It changes only in "Merge and commit" (§3),
-  under the lock.
+- **The shared folder is always clean.** Nobody edits, commits, builds or tests in it, you included: one unsaved file there blocks every landing. It changes only
+  when a worker lands (`delta-worker` "Landing").
 - **A git branch** is for a big rewrite or an experiment, when the user asks for one.
 - **The shared folder must be a mounted Delta worktree** (`delta`'s `references/setup.md`): in a plain checkout everything seems to
   work, but Agent Blame links no line to a conversation.
@@ -38,8 +38,8 @@ The user starts it from the phone or desktop in the shared folder (one Remote Co
 
 ## 3. How the orchestrator works: the head, not the hands
 
-Workers read, plan, edit, test, resolve conflicts and land; the advisor reviews. Your own commands are few: start a worker,
-merge, read a report, look at the lines a report points to.
+Workers read, plan, edit, test, resolve conflicts, land and push; the advisor reviews. Your own commands are few: start a worker,
+read a report, look at the lines it points to.
 
 - **Never read widely.** Need to know something about the code, the sources or an old job? Send a plan worker, or
   ask the thread that knows (`delta thread ask --thread <id> "<question>"`, 10-30 s). Open only the exact lines a
@@ -47,19 +47,25 @@ merge, read a report, look at the lines a report points to.
 - **Read decision pages, not details.** A plan or review report holds everything needed to decide, and nothing else:
   verdict, what must change and why, sources, open decisions. The rest is in a `-details` file for the agent that does the job. A
   question the page leaves open goes to its author (`thread ask`). Briefs point to files; they don't repeat them.
-- **Read only what the next step needs.** Start with the handover. Of a plan, read only the sections of jobs that can
+- **Read only what the next step needs.** Start with the handover. Don't open another epic's work dir, except its handover when you continue that epic: what every
+  epic needs is in `delta-repo-notes`. Of a plan, read only the sections of jobs that can
   start now (`grep -n '^#'`, then those lines). Files written for agents (rule files, briefs) are passed by path: open one
   only to change it. Of an edit report you read the result, the problems and the open questions; the advisor reads the rest. Waiting is not a reason to read ahead.
-- **Go idle while workers run.** Nothing to decide → end your turn. Each worker, merge and push runs in the background and wakes you when it exits.
+- **Go idle while workers run.** Nothing to decide → end your turn. Each worker and push runs in the background and wakes you when it exits.
   Never `sleep` in the foreground: no notice reaches you until it ends.
 - **Look in on running workers now and then.** One that goes in circles is stopped: rethink the brief, don't let it go on.
 - **Plans: up to 3 at a time in progress or waiting for their edit job.** Start another only when one of them starts being
   built: a plan that waits goes out of date. Plan agents only read (code, skills, sources, past threads) and report or propose, with
   code previews. No edits, no builds, no trial merges; Delta doesn't enforce that, so the brief says it. A check that
   needs a build or a trial merge is an edit agent's job.
-- **Edit agents: up to 3 at once** (machine limit; reviewers that run tests and land workers count too).
-- **Parallel by default**; run a job alone only when it MOVES or RENAMES code other running jobs build on.
-  Jobs that each add a line to the same list file (such as a `mod.rs`): the first job adds all the lines and is merged before the others start.
+- **Edit agents: no fixed number.** Whenever a job has landed, start every job of the plan's graph (`delta-plan` step 5) whose waits have all landed. Hold the next
+  one only while
+  - the disk has no room for its build folder next to what the push needs (size: `delta-repo-notes`), or
+  - the PC stalls: swap and `/proc/pressure/io` keep rising (the agents' shared memory limit already protects the user's programs), or
+  - workers keep getting their landing refused because others are faster: more of them then only repeat the check.
+
+  Write in the handover what held a job back.
+- **Small jobs land first.** A job that touches many files, or MOVES or RENAMES code others build on, lands before the jobs beside it start, or is split.
 
 ### Starting from an approved plan
 
@@ -68,8 +74,8 @@ plan yet: `delta-plan`). You decide how many plan and edit agents it needs and s
 after a step to report or ask whether to go on. What is the user's to decide: `orchestrator-core` §4.
 
 **Keep a handover**, `<work dir>/handover.md`, only what the next conversation needs to go on: done, running jobs with their thread ids, next jobs with
-their plan files, later jobs and what they wait for, decisions, questions, problems, the full suite's last test time (`orchestrator-core` "Timings"). Update it whenever a job starts or is
-merged. Context size is then no reason to stop: after a compaction, or in a new conversation, load this skill, read the
+their plan files, later jobs and what they wait for, decisions, questions, problems, the full suite's last test time (`orchestrator-core` "Timings"). Update it whenever a job starts or
+lands. Context size is then no reason to stop: after a compaction, or in a new conversation, load this skill, read the
 handover and go on.
 
 1. Group the plan's tasks into jobs and the jobs into milestones (`definition-work-terms` "How big?"), also when the plan lists one commit per task. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
@@ -83,47 +89,44 @@ handover and go on.
 1. **Plan** (optional): a plan agent writes the plan file and a draft of the edit brief (§5). You read the decision page and
    the draft, settle the open choices and correct the draft; you don't need the long plan for that.
 2. **Edit**: a fresh edit agent implements the plan file, asking its author with
-   `delta thread ask --thread <plan thread>`. It compiles, formats and lints but runs no tests (`delta-worker` "Compile, don't test"),
-   records the problems it finds, and writes its report. You compare its lines with the approved previews before the merge.
-3. **Merge and commit, always one job at a time**: finish a job's merge, conflicts included, before you start the next one. `merge <job>` (§4), after writing the commit message in `msg-<job>.txt`. It takes the lock,
-   brings the child up to date, compiles it, merges and commits. Read its last line:
-   - `MERGED`: go on with the next job. No review, no suite run. To chain: `merge a && worker b`.
-   - `CONFLICT`: another round; its prompt names the conflict file and `delta-worker` "After a refresh", nothing else: that rule decides which
-     checks run. Then merge again. Conflicts are never solved in the shared folder.
-   - `LOST`: Delta's refresh changed files without reporting a conflict. Another round: the prompt names the files and `want-<job>/`, which holds what git's own merge
-     gives; the worker restores them and runs all checks. Then merge again.
-   - `SLOWER` (test job only): the suite's time jumped: `orchestrator-core` "Timings".
-   - anything else: nothing was committed, or the line says where it stopped. A red hook goes back to the edit agent.
-     Files left in the shared folder: **first save them as a patch** (`git add -A && git diff --cached --binary > $D/<job>.patch`), then clean the folder: that can
-     also revert the job's own copy. The next round then starts with `git apply`.
+   `delta thread ask --thread <plan thread>`. What it tests: `delta-worker` "Compile, then only your own
+   test". It records the problems it finds and writes its report.
+3. **Land**: the worker does it (`delta-worker` "Landing"). Git refuses its push when another job was faster; it then catches up and tries again, conflicts included,
+   without a round of yours. The brief says one of two:
+   - nothing: it lands when it is done. The usual case.
+   - "report first": for a job with approved previews, or one you want to see before others build on it. Compare its lines with the previews, then
+     `worker <job> "land it: delta-worker, Landing"`.
+4. **After each landing**: `git show --stat <hash>` has only the job's files and no protected one, and the report's problems and open questions are settled. No review,
+   no suite run. Something is wrong → another round of the same worker, which lands a new commit; never rewrite `<int>`.
+   Not landed → the report says why. A red hook goes back to the edit agent. "The shared folder has unsaved files" → find out whose they are (`delta blame`) before anything else.
 
 ### The test job: once per milestone
 
-When the milestone's jobs are merged, start ONE test job, an edit agent like the others: its brief says "test job", and names the plan, the milestone's start commit, the reports of
-its jobs and the last suite time. It works as `delta-worker` "Test job" says and is merged like any job. Failures left → `orchestrator-core` "Escalation on failure".
-Meanwhile start and merge the next milestone's jobs that don't build on what fails: only the push waits.
+When the milestone's jobs have landed, start ONE test job, an edit agent like the others: its brief says "test job", and names the plan, the milestone's start commit, the reports of
+its jobs and the last suite time. It works as `delta-worker` "Test job" says and lands like any job. Compare its suite time with the last one (`orchestrator-core` "Timings"). Failures left → `orchestrator-core` "Escalation on failure".
+Meanwhile start the next milestone's jobs that don't build on what fails: only the push waits.
 
 ### The advisor: one review per milestone
 
-When the test job is green and merged, start ONE advisor: the Agent tool with `subagent_type: "advisor"` and no `model`. It works in the push clone, so never while a push
-runs. **Only the push waits for the review and its fix**: go on merging and starting the next milestone's jobs. Its brief: the push clone, the shared folder, the commit the milestone started from and the one it ends at, its
+When the test job is green and has landed, start ONE advisor: the Agent tool with `subagent_type: "advisor"` and no `model`. It works in the push clone, so never while a push
+runs. **Only the push waits for the review and its fix**: go on starting the next milestone's jobs. Its brief: the push clone, the shared folder, the commit the milestone started from and the one it ends at, its
 goals (one line per job), the jobs' reports, the sources that decide. It works as `delta-worker` "Milestone review" says: compares where the milestone
 started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
 
 Then you decide, from its page:
 - **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE round for all of them: continue the worker that wrote the code, or a new job if they are in several workers' code. The same advisor checks that fix only, not everything again (SendMessage with the new commit).
-- **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push the last commit the advisor passed. Jobs of the next milestone merged before the fix
+- **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push the last commit the advisor passed. Jobs of the next milestone landed before the fix
   → no push now: both milestones go out together, after the next one's test job and review.
 - **Refactor**: the fix job (or the next one) adds them to the repo's list of refactor candidates; no list: the handover, then the final report (`orchestrator-core` §6).
 
-A job that others will build on (a shared mechanism): ask the advisor for an early look at it while the next job starts. The merge doesn't wait for it.
+A job that others will build on (a shared mechanism): ask the advisor for an early look at it while the next job starts.
 
 ### A push
 
-Merge often, push once per milestone (`orchestrator-core` §1b says when): the push runs the full suite and is the slowest
+Land often, push once per milestone (`orchestrator-core` §1b says when): the push runs the full suite and is the slowest
 step. Start one land worker: `land` (§4), with the
-repo's land brief in `brief-land.md`. It follows the repo's `land` skill: it pushes one fixed commit from that
-separate clone, so you go on merging meanwhile. One push at a time, also between orchestrators. Red → nothing is pushed; it names the job
+milestone's start commit and the last suite time in `brief-land.md`; what it checks and reports is in the skill. It follows the repo's `land` skill: it pushes one fixed commit from that
+separate clone, so jobs go on landing meanwhile. One push at a time, also between orchestrators. Red → nothing is pushed; it names the job
 responsible and you start a fix job.
 
 ## 4. Starting a worker
@@ -135,31 +138,29 @@ start the worker again. Run the recipes from the shared folder:
 export D=<absolute work dir>; J=<this skill's folder>/justfile
 just -f $J                                  # lists the commands
 just -f $J worker <job>                     # creates the job's thread, starts a worker on brief-<job>.md, waits for it
-just -f $J worker <job> "<prompt>"          # another round, also after its merge: same thread and files, and it remembers a short version of its chat
-just -f $J merge <job> && just -f $J worker <next job>
+just -f $J worker <job> "<prompt>"          # another round, also after it landed: same thread and files, and it remembers a short version of its chat
 just -f $J look <job>                       # prints the path of a job's files, mounted for an hour
 just -f $J land <n> <commit> "<milestone>"  # push worker, in the push clone
 ```
 
-Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-<job>.txt`, `report-<job>.md`, and `merge.env` with the settings
-(the repo's `delta-repo-notes` has its values): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY` (6G), `SEED` (the push clone's warm build folder), `PUSH` (the push clone), `BUILD_DIR`, and what `scripts/merge-job.sh` names.
+Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-<job>.txt` (the worker's commit message), `report-<job>.md`, and `merge.env` with the settings
+(copy them from the repo's `delta-repo-notes`): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY`, `SEED` (the push clone's warm build folder), `PUSH` (the push clone) and `BUILD_DIR`.
 
-- Run `worker`, `merge` and `land` with the Bash tool's `run_in_background` and the maximum timeout, one command per worker. You are told when
+- Run `worker` and `land` with the Bash tool's `run_in_background` and the maximum timeout, one command per worker. You are told when
   it exits, also when you are idle.
 - If the wait times out first, the worker keeps running: `worker <job>` again, without a prompt, only waits.
 - **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
   the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
 - **Continue or start new?** Changes to the same code: one job, if you know them in advance. If one comes up later, continue the worker that did that
-  code well: refresh its copy (`delta` §2), write a new `msg-<job>.txt`, then `worker <job> "<prompt>"`. Start a new worker for other code, after a
+  code well: `worker <job> "<prompt>"`; it brings its own copy up to date. Start a new worker for other code, after a
   misunderstanding, and for every review.
 - You can't steer a worker while it runs. Stop it with `systemctl --user stop <UNIT>-<job>`, then another round with the correction.
 - **Read-only workers (scans, plans) run in opencode**, as `opencode-orchestrator` launches them, with `--agent plan`, in the shared folder. They can't write
   files: the answer is their final message; save it in the work dir. The shared folder may move on meanwhile, so they cite the commit they read.
 - **Build dir: one per worker, never shared.** With a shared one the build tool can take another worker's build for its own and the
   tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. The first build in a new copy is slow.
-  `worker` takes over the folder of a merged job and copies `SEED` only when there is none: leave merged jobs' folders in place while jobs are left to start.
-- A child merges only into its own parent, but that conversation needn't be running: children of an ended session
-  merge with `--into <their old parent>` (tested after a reboot, 2026-12-19). Its files are in the shared folder.
+  `worker` takes over the folder of a landed job (it looks for the first line of `msg-<job>.txt` in the history) and copies `SEED` only when there is none: leave landed
+  jobs' folders in place while jobs are left to start.
 
 ## 5. The brief
 
@@ -168,7 +169,8 @@ generator script (unescaped backticks once ran a whole test suite and pasted 300
 
 - The job's tasks as a list.
 - **The brief itself names the few files to read in full**, chosen for this job; a list inside `worker-env.md` goes unread. The report starts with `Read: <those files>`.
-- An answer that the next jobs need too goes into `worker-env.md` at once, and a rule there that caused the question is corrected.
+- **Standing worker rules are in the repo** (`delta-repo-notes` has the path; the brief names it). The epic's `worker-env.md` holds only what is special to this epic,
+  and at once every answer the next jobs need too.
 - Don't copy skill rules into a brief; name the skill. A copied rule hides that the skill isn't working.
 - The plan file and the thread to ask about it. The plan file wins over what `thread ask` answers.
 - WHERE the code goes (the owning file / module), not only what may be edited.

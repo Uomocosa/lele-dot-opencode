@@ -109,7 +109,7 @@ Past important conversation summaries are saved repo-wide in `projects/.opencode
 
 ## CRITICAL: Commit Authorization
 
-Commit, push, merge, rebase or amend only when told to: by the user, or by the brief you work from. See `opencode-git-workflow`.
+Commit, push, merge, rebase or amend only when told to: by the user, by the brief you work from, or by a skill that brief tells you to follow. See `opencode-git-workflow`.
 
 ## CRITICAL: Task Runner — NO PIPE
 

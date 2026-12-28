@@ -12,8 +12,8 @@ Changing an existing skill needs only this section; the rest is for new skills.
 1. **Global skills are general.** No repo names, domain terms, or examples and dates from one repo. Anything else is marked
    **(repo-specific)** when you propose it, and goes in that repo's own skills or `AGENTS.md`.
 2. **Never only in memory.** A lasting preference goes in a skill or instruction file kept in git, so it reaches every PC.
-3. **No fixed numbers** for size, length, time or retries: say what decides instead. Only limits on agents running in
-   parallel and on plans waiting to be built may be numbers.
+3. **No fixed numbers** for size, length, time or retries: say what decides instead. Only the limit on plans
+   waiting to be built may be a number.
 4. **One home per rule.** Search the other skills for the same rule or one that now contradicts it; point to it, don't copy it.
 5. **Text that only some readers need** goes in `references/<topic>.md`, with one line in `SKILL.md` that says who reads it.
 

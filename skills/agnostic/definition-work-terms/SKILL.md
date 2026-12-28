@@ -13,15 +13,15 @@ Use these names in plans, briefs, reports and reviews.
 |---|---|---|
 | **Epic** | The whole goal, usually one plan | Split it into milestones; a small one is a single milestone. Done when all are pushed and its known bugs are listed for the user |
 | **Milestone** | The part of an epic that is tested, fixed, reviewed and pushed as one | First all its jobs, then the whole test suite once, all failures fixed together, one review, one push. A job that lags behind moves to the next milestone |
-| **Job** | The related tasks one worker does in one go | One brief, one worker, one merge, one commit that lists its tasks. Done when everything compiles and lint is clean; its tests run with the milestone |
+| **Job** | The related tasks one worker does in one go | One brief, one worker, one commit that lists its tasks, landed by that worker. Done when everything compiles, lint is clean and, if it changes behaviour, its own test passes; all other tests run with the milestone |
 | **Task** | One result: a feature, a fix, a changed word or type | One line in the job's brief and one in its report. Never a worker of its own when it fits a job |
 | **Round** | One more pass on finished work | Only for a blocker, a regression or an unmet goal, and only for that |
 
 **How big?**
 - **Job**: group tasks that need the same files and the same reading, because every new worker reads all of it again. Split where two workers can go on side by side in
   different files, where one part must be merged before another can start, or where a worker would lose track.
-- **Milestone**: depends on the plan. As large as possible while a failing test can still be traced to its cause. End it earlier when the next jobs build on
-  a mechanism that no test has run yet.
+- **Milestone**: depends on the plan. As large as possible while a failing test can still be traced to its cause. End it earlier when many jobs build on
+  something no test has run yet.
 
 ## Problems
 

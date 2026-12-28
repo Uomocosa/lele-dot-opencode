@@ -1,6 +1,6 @@
 ---
 name: delta-worker
-description: Use when you are a worker in a Delta child thread (an orchestrator briefed you via a brief file, usually in Pi after /delta-join). How to behave in an isolated child checkout - stay inside it, report via the brief's report file, resolve conflict markers after a refresh, look up earlier findings - and what never to do (commit, push, touch other checkouts).
+description: Use when you are a worker in a Delta child thread (an orchestrator briefed you via a brief file, usually in Pi after /delta-join). How to behave in an isolated child checkout - stay inside it, commit and land the job in the shared folder with git, solve conflicts, report via the brief's report file, look up earlier findings - and what never to do (push to the server, touch other checkouts).
 ---
 
 # Delta worker
@@ -8,13 +8,11 @@ description: Use when you are a worker in a Delta child thread (an orchestrator 
 **First:** run `pwd`. If it isn't a Delta checkout of the repo (e.g. `~/.cache/pi-start`), the join failed: reply
 `JOIN FAILED` and stop.
 
-Load `delta` for what Delta is and `definition-work-terms` for the names of work and problems. You work in ONE isolated child checkout; the orchestrator merges your files back.
+Load `delta` for what Delta is and `definition-work-terms` for the names of work and problems. You work in ONE isolated child checkout and land your job from there yourself ("Landing").
 
 - **Stay in your checkout.** Never edit files outside it, never `cd` into the parent or other workers' copies.
-- **Made a new folder? Run `delta add <folder>` right away**, once it holds a file. Otherwise Delta leaves it out and it is
-  gone when you exit. New files in existing folders and edits sync by themselves. It is not `git add`: it stages nothing,
-  and you still don't commit.
-- **Do not commit, push, rebase or merge.** The orchestrator merges and lands. Never run `delta thread merge`.
+- **`git add -A` before you end a turn**, also when you stop early: Delta leaves a new folder out until Git tracks a file in it, and it is gone when you exit.
+- **Git only as "Landing" says.** Never push to `origin`, force a push, use `--no-verify`, or run `delta thread merge`.
 - **Read the whole brief first.** It names the job, where the code goes, the sources to quote, the checks to run
   and the report file. If the baseline doesn't build, stop and write that in the report.
 - **Before guessing why code is the way it is**, check history: `delta-threads` (`delta blame`,
@@ -23,13 +21,13 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
 - **Builds run low priority** (you were started that way; don't override it). Run builds and tests only through
   the repo's task runner (e.g. `just t`/`just tp`), never raw `cargo test`. NEVER pipe them into
   `tail`/`head`/`grep`; append `2>&1` and read the whole output.
-- **Compile, don't test.** Write all tasks of the brief, with their tests, and check often that code and tests compile (Rust: `cargo check` on the whole workspace
-  with all targets at the end, on one package in between). Tests run once per milestone, in a test job. The only exception is a **bug fix**: its one test, seen red before the
-  fix and green after it, nothing else.
+- **Compile, then only your own test.** Write all tasks of the brief, with their tests, and check often that code and tests compile (Rust: `cargo check` on the whole workspace
+  with all targets at the end, on one package in between). A job that changes behaviour then runs its own new and changed tests, in one filtered run at the end; a move or
+  a new wording runs none. A **bug fix**: its one test, seen red before the fix and green after it. Everything else runs once per milestone, in the test job.
 - **An approved preview**: as soon as it compiles, compare your line with the preview word by word. Different → finish the other tasks, and put both lines and the reason at the
   top of the report.
-- **Before you report, once**: format, lint, clippy until clean (Rust repos: `just fmt`, `just lint`, `just clippy`). The merge runs them as commit hooks, and no
-  hooks exist in your checkout. Then the report has the line `Suite: with the milestone`.
+- **Files that many jobs touch** (skills, style guides, lists of rules or notes): don't edit them. Write the line in your report under `Shared documents:`, with
+  the file and the place; the test job enters them all. A file of your own (one per job or per entry) you write yourself.
 - **Test job** (the brief says so): also read `references/test-job.md`.
 - **A second problem** found on the way: label it, record it with a proposed solution, leave it alone. Fix it only if it is a
   blocker for your job, a regression you caused, or your own goal isn't met.
@@ -49,13 +47,24 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
   - for each requirement in the brief: the code and the test that cover it, or "not covered" and why;
   - checks run (and tests, if your job runs any), with results; tests written but not run yet; anything you could not do; open questions;
   - every problem found, with its label, and for a known bug its ignored test and proposed fix;
-  - a line `New folders: <each one, with its delta add result>`, or `New folders: none`. The merge script looks for it.
+  - `Shared documents:` and `Landed: <hash>`, or why it isn't landed.
 - **Plan job**: only read (code, skills, sources, past threads); no edits, builds or merges. Two files: the report (what is needed to
   decide: verdict, what must change and why, sources, open questions, a short snippet where it helps) and `<report name>-details.md`
   (the full job plan, long previews, tables) for the agent that does the job. `file:line` for every claim.
 - **Milestone review** (you are the advisor): also read `references/milestone-review.md`.
-- **After a refresh** (the orchestrator tells you it merged the parent into your child): find every conflict
-  marker (`grep -rln '^<<<<<<<' .`), resolve each keeping both sides' intent, update the report. Then the checks:
-  - every conflict is two sides adding entries to a list (imports, exports, registries): format and compile, whatever else came in without a conflict;
-  - anything else, or in doubt: also lint and clippy. A test job runs the suite again.
 - **A retry message** from the orchestrator replaces the parts of the brief it names; keep the rest.
+
+## Landing
+
+The shared folder is the git remote `local`, `<int>` its branch. Land when the job is finished, unless the brief says "report first": then commit, report, and land in the round that says "land".
+
+1. **Hooks, in every round**: the checkout is made anew each time and has none; without them a commit checks nothing. Install the repo's commit hooks as its worker
+   rules say, never the pre-push hook.
+2. **Commit**: write the message to `msg-<job>.txt` beside the brief (its first line names the job and is used for no other commit: the orchestrator's commands find
+   landed jobs by it), then `git add -A && git commit -F <that file>`. The hooks run format, lint and clippy, so don't run them yourself before it. Red → fix, commit again.
+3. **Catch up**: `git fetch local && git rebase local/<int>`. A conflict: keep what both sides meant, `git add`, `git rebase --continue`. New commits came in →
+   `git commit --amend --no-edit`: a rebase runs no hooks, this checks your work together with theirs.
+4. **Look**: `git diff --stat local/<int>` lists only files of this job, and none that the brief or the repo protects. `git diff --check local/<int>` names no conflict marker.
+5. **Push**: `flock "$(git remote get-url local)/orchestrator.lock" git push local HEAD:<int>`. Refused because `<int>` moved → step 3 again. Refused for unsaved
+   files in the shared folder → stop and report; never clean, edit or commit there yourself.
+6. A later round starts with step 3's fetch and rebase, and lands as a new commit.
