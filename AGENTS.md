@@ -109,7 +109,7 @@ Past important conversation summaries are saved repo-wide in `projects/.opencode
 
 ## CRITICAL: Commit Authorization
 
-**NEVER stage, commit, push, merge, rebase, or amend anything without an explicit command from the user.** An "explicit command" means a direct statement like "commit", "stage that file", "push to origin", or "merge the PR". Implied intent, "go ahead", or silence does NOT count. When in doubt, ask. This rule overrides all other instructions in this file.
+Commit, push, merge, rebase or amend only when told to: by the user, or by the brief you work from. See `opencode-git-workflow`.
 
 ## CRITICAL: Task Runner — NO PIPE
 

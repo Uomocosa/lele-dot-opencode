@@ -26,7 +26,7 @@ This is the entrypoint for all Rust work. Read this file first, then load the le
 | Workspace `vocabulary` crate — what is a term, what moves there, domain layout, prelude | `vocabulary-pattern-rs` |
 | `__basic__/` container — role files, flat re-export, graduation, opting a crate out | `basics-pattern-rs` |
 | Rust dev env — toolchain, tasks, hooks, cargo config (preferred) | `rust-env-rs` |
-| Bevy ECS Plugin/Component/System patterns (bevy 0.19, Rust) | `bevy-rs` |
+| Bevy ECS Plugin/Component/System patterns (bevy 0.20, Rust) | `bevy-rs` |
 | P2P networking SwarmBuilder, transports, stream protocols | `libp2p` |
 | Freenet contracts, delegates, WebSocket clients, node roles/ring, CRDT state design | `freenet` (+ its `glossary/`, `references/`) |
 | Avian physics determinism caveat, rollback (Rust) | `avian-rs` |

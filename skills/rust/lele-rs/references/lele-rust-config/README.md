@@ -1,9 +1,6 @@
 # lele-rust-config — Canonical Rust Crate Template
 
-Two variants:
-
-- **Non-Nix (preferred)** — `rust-toolchain.toml` + `justfile` + `prek.toml` + `.cargo/config.toml`.
-  See the `rust-env-rs` skill.
+`rust-toolchain.toml` + `justfile` + `prek.toml` + `.cargo/config.toml`; see the `rust-env-rs` skill.
 
 Copy these files to a crate (or workspace) root, replacing `<crate>` with the crate name:
 
@@ -13,10 +10,10 @@ Copy these files to a crate (or workspace) root, replacing `<crate>` with the cr
 - `lele.toml` — honesty defaults + boundary examples; one per workspace root. Boundary `folders` are
   workspace-relative (crate-relative only when the crate is the repo root).
 - `rust-toolchain.toml` — nightly channel + components (add `targets = ["wasm32-unknown-unknown"]` for freenet).
-- `justfile` — `build`/`clippy`/`fmt`/`test`/`lint`/`setup`/`check`/`ci` recipes (replaces `devenv tasks`).
+- `justfile` — `build`/`clippy`/`fmt`/`test`/`lint`/`setup`/`check`/`ci` recipes.
 - `prek.toml` — `repo: local` hooks that invoke the `just` recipes; install with `just setup`, run with `just check`.
 - `.cargo/config.toml` — optional `[build] target-dir` (space-in-path) + `jobs`.
 - `src/lib.rs` / `src/hello.rs` — minimal demo for the `single_field_newtype` `Deref` newtype.
-- `.gitignore` — `target/`, `.devenv/`, etc.
+- `.gitignore` — `target/`, etc.
 
 Invoke `/lele-rust-config` to audit/fix an existing crate or `/lele-rust-config create <name>` to scaffold.

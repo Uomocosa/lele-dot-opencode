@@ -37,7 +37,7 @@ tracing = "=0.1.44"
 serde = { version = "=1.0.228", features = ["derive"] }
 
 [dev-dependencies]
-# nextest is a devenv package, not a cargo dep
+# nextest is an installed tool, not a cargo dep
 
 # Early-phase profile: optimise for compile time and peak RAM, not runtime speed.
 # Debug info is a big RAM/disk cost; keep only line tables for our crate
