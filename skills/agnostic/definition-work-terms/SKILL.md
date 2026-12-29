@@ -39,6 +39,8 @@ Take the first row that fits:
   problem often brings a bigger one. A known bug gets no round and no job of its own: only the user turns it into a job.
   "A later job may need this" is not a blocker yet: record it, and name it in that job's brief. That job fixes the
   smallest part if its own goal fails without it.
+- **Out of reach is a known bug.** Nothing that exists (code, data, a green test) reaches a would-be blocker or regression: label it known bug.
+  If this milestone caused it, a job of the next milestone fixes it; the user needn't ask.
 - **The label decides, not the tone of a review.** In doubt between two labels, take the lower one. Don't add small things to a round
   because it runs anyway.
 - **Who decides**: whoever finds the problem labels it and proposes a solution; the orchestrator confirms the label. A
