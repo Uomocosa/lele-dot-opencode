@@ -32,7 +32,6 @@ This is the entrypoint for all Rust work. Read this file first, then load the le
 | Avian physics determinism caveat, rollback (Rust) | `avian-rs` |
 | Git history, commits, branches, rebase, stash | `opencode-git-workflow` |
 | Crate tag CI (test/build/release tag scheme) | `crate-tag-ci` (project skill `.opencode/skills/crate-tag-ci`) |
-| Statistics-driven microbenchmarks, groups, `black_box`, `cargo bench` | `criterion-rs` |
 | Serialization, `Serialize`/`Deserialize`, `rename_all`/`flatten`, data formats | `serde-rs` |
 | CLI parsing, `Parser`/`Args`/`Subcommand`/`ValueEnum`, `#[command]`/`#[arg]` | `clap-rs` |
 | Function taxonomy — pure/impure vs honest/dishonest definitions, pseudocode | `definition-function-taxonomy` |
