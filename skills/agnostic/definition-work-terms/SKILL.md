@@ -36,14 +36,15 @@ Take the first row that fits:
 | **Follow-up** | Something missing or improvable, not wrong | One line in the handover or report |
 
 - **Record, don't chase.** A rarer case that is still wrong is recorded, never silent, and the work goes on: a late fix for a small
-  problem often brings a bigger one. A known bug gets no round and no job of its own: only the user turns it into a job.
+  problem often brings a bigger one. A known bug gets no round. After the milestone the orchestrator decides for each one: a job at the
+  start of the next milestone when it matters, else it stays recorded. The user can overrule it.
   "A later job may need this" is not a blocker yet: record it, and name it in that job's brief. That job fixes the
   smallest part if its own goal fails without it.
 - **Out of reach is a known bug.** Nothing that exists (code, data, a green test) reaches a would-be blocker or regression: label it known bug.
   If this milestone caused it, a job of the next milestone fixes it; the user needn't ask.
 - **The label decides, not the tone of a report.** In doubt between two labels, take the lower one. Don't add small things to a round
   because it runs anyway.
-- **Who decides**: whoever finds the problem labels it and proposes a solution; the orchestrator confirms the label. A
+- **Who decides**: whoever finds the problem labels it and proposes a solution; the orchestrator confirms the label and decides what is done. A
   problem outside the job is recorded, not fixed, unless it is a blocker.
 
 ## Recording a known bug

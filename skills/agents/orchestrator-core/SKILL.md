@@ -75,7 +75,7 @@ don't edit the same files: split by file, not by kind of change.
 - **A red push**: nothing is pushed; each cause goes back to the worker whose job made it, then push again. A failure is a mistake in the code, or a
   test that states the old behaviour; only the plan or the source may say it is the second. Never weaken a test to get green. A
   failure nobody can explain: bisect over the milestone's commits.
-- No separate test job, review or planning agent: the author tests, the push checks, the orchestrator plans with the user. What slips through is a known bug for a later milestone.
+- No separate test job, review or planning agent: the author tests, the push checks, the orchestrator plans with the user. What slips through is decided like any bug found (`definition-work-terms`).
 - Slow suites never run inside an editing job unless the job is about that suite.
 
 ## 2. Write the brief

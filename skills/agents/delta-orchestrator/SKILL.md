@@ -38,7 +38,8 @@ The user starts it from the phone or desktop in the shared folder (one Remote Co
 
 ## 3. How the orchestrator works: the head, not the hands
 
-You plan with the user (`delta-plan`) and decide; workers read, edit, test, resolve conflicts, land and push. Your own commands are few: start a worker,
+The user talks to you, and **you decide**; workers carry out and write the code: they edit, test, resolve conflicts, land and push. A worker proposes, never decides what is built.
+Planning is yours too, with the user (`delta-plan`). Your own commands are few: start a worker,
 read a report, look at the lines it points to.
 
 - **Never read widely.** Need to know something about the code, the sources or an old job? Send a read-only scan, or
@@ -100,7 +101,22 @@ separate clone, so the next milestone's jobs that don't build on something red s
 - **Green**: pushed, the milestone is done. Compare its suite time with the last one (`orchestrator-core` "Timings").
 - **Red**: nothing is pushed. Read only the list of failures and give each cause to the worker whose job made it (`worker <job> "<failures>"`), all of its causes in one round; two jobs together
   cause it → the one that landed last. When they have landed, push again.
-- **Nothing else holds the push**: known bugs, notes and refactors found meanwhile go in the next milestone.
+- **Nothing else holds the push**: bugs, notes and refactors found meanwhile wait for "Bugs found".
+
+### Bugs found: decide each one
+
+When a milestone is pushed, decide for every bug its reports name and that isn't fixed:
+
+| Decision | When | What happens |
+|---|---|---|
+| **Next milestone** | it matters: the program hangs, crashes or loses data, ordinary use reaches it, planned work builds on it, or this epic caused it | a job at the start of the next milestone, beside its other jobs |
+| **Leave it** | rare, stops nothing, or the fix costs more than it gives | stays a known bug with its ignored test |
+
+1. Write them in `plan.md`, at the top of the next milestone, as `Bugs found`: bug, decision, why in a few words, job. After the last milestone, bugs that matter make one more.
+2. Tell the user the same table in chat, in plain words: what goes wrong, not only the test's name.
+3. Go on without waiting. The user may overrule a decision at any time; no answer means yours stands.
+
+A fix that fails or breaks something else: take it out, leave the bug recorded, tell the user.
 
 ## 4. Starting a worker
 
