@@ -36,7 +36,7 @@ newest; it links the older ones. Its "Check next time" table is your first task.
 - **Context**: what filled it, was it needed for a decision, could a worker have read it?
 - **Time**: waits, repeated checks, work done twice, retries. Why was the first try wrong?
 - **Skills**: rule broken, unclear, missing, contradicted by another file, or copied into a prompt or brief (that hides a
-  weak skill). Reviewers tag these in their findings: `[rule broken: <skill>]`, `[rule unclear: <skill>]`, `[no rule]`.
+  weak skill).
 - **What went well**, so a trim doesn't remove it.
 
 Every finding cites its evidence (transcript line, `file:line`, measured number). Separate measured from guessed, compare
@@ -91,7 +91,12 @@ One run = one folder = one `report.md`: `<workspace>/.local-run/orchestrator/<YY
 it stops early; notes from checks during the run go in `notes.md` beside it. Never in the skills repo: that can be public. Short enough to read in one go:
 
 - **Watched, compared with, measured with**: conversation ids, time windows, the commands; what is an estimate.
-- **Scoreboard**: the rows of the previous report, its numbers next to yours, so runs stay comparable.
+- **Scoreboard**: always these rows, the last run's number next to it, better or worse:
+  - starter → pushed; starter → first worker; first worker → last job landed, and the longest chain; last job landed → pushed; number of commits;
+  - the longest job and where its time went (model, builds, tests, waiting); test runs per job; work done twice (extra rounds, red pushes, refused landings);
+  - resources per job and command: minutes without waiting, waiting, CPU minutes, peak memory, disk, tokens;
+  - problems found after the push.
+  Say apart what is the way of working, what is the project, and what is this PC (`~/.config/pc-notes.md`).
 - **Pain points and slow points**, most costly first, with evidence; **what went well**.
 - **Changes from earlier reports**: each one works, doesn't work, or can't tell yet, with the number.
 - **Check next time**: per change the number now, what it should become, and when to undo it.

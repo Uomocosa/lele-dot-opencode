@@ -1,12 +1,12 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans and plans), who land their own commits there with git, has an advisor review each milestone once, and pushes with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans), who test and land their own commits there with git, and pushes each milestone with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
 ---
 
 # Delta orchestrator
 
-Load `orchestrator-core` and `delta` and follow them, with the Delta specifics below. Models: scans and plans in opencode
-(FREE_MODEL first); edits, conflicts and landing in Pi (EFFICIENT_MODEL); the advisor is a Claude agent.
+Load `orchestrator-core` and `delta` and follow them, with the Delta specifics below. Models: read-only scans in opencode
+(FREE_MODEL first); edits, conflicts and landing in Pi (EFFICIENT_MODEL).
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
@@ -38,31 +38,26 @@ The user starts it from the phone or desktop in the shared folder (one Remote Co
 
 ## 3. How the orchestrator works: the head, not the hands
 
-Workers read, plan, edit, test, resolve conflicts, land and push; the advisor reviews. Your own commands are few: start a worker,
+You plan with the user (`delta-plan`) and decide; workers read, edit, test, resolve conflicts, land and push. Your own commands are few: start a worker,
 read a report, look at the lines it points to.
 
-- **Never read widely.** Need to know something about the code, the sources or an old job? Send a plan worker, or
+- **Never read widely.** Need to know something about the code, the sources or an old job? Send a read-only scan, or
   ask the thread that knows (`delta thread ask --thread <id> "<question>"`, 10-30 s). Open only the exact lines a
   report points to.
-- **Read decision pages, not details.** A plan or review report holds everything needed to decide, and nothing else:
+- **Read decision pages, not details.** A report holds everything needed to decide, and nothing else:
   verdict, what must change and why, sources, open decisions. The rest is in a `-details` file for the agent that does the job. A
   question the page leaves open goes to its author (`thread ask`). Briefs point to files; they don't repeat them.
 - **Read only what the next step needs.** Start with the handover. Don't open another epic's work dir, except its handover when you continue that epic: what every
   epic needs is in `delta-repo-notes`. Of a plan, read only the sections of jobs that can
   start now (`grep -n '^#'`, then those lines). Files written for agents (rule files, briefs) are passed by path: open one
-  only to change it. Of an edit report you read the result, the problems and the open questions; the advisor reads the rest. Waiting is not a reason to read ahead.
+  only to change it. Of an edit report you read the result, the problems and the open questions. Waiting is not a reason to read ahead.
 - **Go idle while workers run.** Nothing to decide → end your turn. Each worker and push runs in the background and wakes you when it exits.
   Never `sleep` in the foreground: no notice reaches you until it ends.
 - **Look in on running workers now and then.** One that goes in circles is stopped: rethink the brief, don't let it go on.
-- **Plans: up to 3 at a time in progress or waiting for their edit job.** Start another only when one of them starts being
-  built: a plan that waits goes out of date. Plan agents only read (code, skills, sources, past threads) and report or propose, with
-  code previews. No edits, no builds, no trial merges; Delta doesn't enforce that, so the brief says it. A check that
-  needs a build or a trial merge is an edit agent's job.
-- **Edit agents: no fixed number.** Whenever a job has landed, start every job of the plan's graph (`delta-plan` step 5) whose waits have all landed. Hold the next
-  one only while
-  - all build folders of the pool are in use and the disk has no room for one more next to what the push needs (size: `delta-repo-notes`), or
-  - the PC stalls: swap and `/proc/pressure/io` keep rising (the agents' shared memory limit already protects the user's programs), or
-  - workers keep getting their landing refused because others are faster: more of them then only repeat the check.
+- **How many edit agents.** Whenever a job has landed, start the next of the plan's graph (`delta-plan`) whose waits have all landed: the one with the longest chain still behind it
+  (its own minutes plus those of the jobs that wait for it) first. Only the end of the last job counts. Hold a job back while
+  - this PC's worker limit is reached (`~/.config/pc-notes.md`, also what runs out first; missing → measure, write it), or
+  - another worker wouldn't make the milestone end earlier: with the same total time, fewer workers win.
 
   Write in the handover what held a job back.
 - **Small jobs land first.** A job that touches many files, or MOVES or RENAMES code others build on, lands before the jobs beside it start, or is split.
@@ -70,7 +65,7 @@ read a report, look at the lines it points to.
 ### Starting from an approved plan
 
 **Work until the whole plan is done.** Called without a task, the job is the plan approved in this conversation (no
-plan yet: `delta-plan`). You decide how many plan and edit agents it needs and start the next job when one ends; don't stop
+plan yet: `delta-plan`). Start the next job when one ends; don't stop
 after a step to report or ask whether to go on. What is the user's to decide: `orchestrator-core` §4.
 
 **Keep a handover**, `<work dir>/handover.md`, only what the next conversation needs to go on: done, running jobs with their thread ids, next jobs with
@@ -78,57 +73,34 @@ their plan files, later jobs and what they wait for, decisions, questions, probl
 lands. Context size is then no reason to stop: after a compaction, or in a new conversation, load this skill, read the
 handover and go on.
 
-1. Group the plan's tasks into jobs and the jobs into milestones (`definition-work-terms` "How big?"), also when the plan lists one commit per task. Split the plan into parts. Start one plan agent per part that is large, risky or never compiled: "check this part
-   against the code and the sources; correct it; list what is wrong or missing". Small, clear parts skip this. Only
-   parts whose job can start now: check a later part when its turn comes, against the code as it is then.
-2. Read their decision pages (not the details, not the code). A change to what the user approved goes back to the user; the rest is yours.
+1. Group the plan's tasks into jobs and the jobs into milestones (`definition-work-terms` "How big?"), also when the plan lists one commit per task. The way of working is always the same;
+   bigger work only has more milestones.
+2. Something the plan leaves unclear: a read-only scan, or read the exact lines yourself. A change to what the user approved goes back to the user; the rest is yours.
 3. Start the edit agents.
 
 ### The life of a job
 
-1. **Plan** (optional): a plan agent writes the plan file and a draft of the edit brief (§5). You read the decision page and
-   the draft, settle the open choices and correct the draft; you don't need the long plan for that.
-2. **Edit**: a fresh edit agent implements the plan file, asking its author with
-   `delta thread ask --thread <plan thread>`. What it tests: `delta-worker` "Compile, then only your own
-   test". It records the problems it finds and writes its report.
+1. **Brief** (§5): from the plan.
+2. **Edit**: a fresh worker writes everything with only the compile check, then runs all tests of the packages it changed, once, and fixes its own reds
+   (`delta-worker` "Compile, then test once"). It records the problems it finds and writes its report.
 3. **Land**: the worker does it (`delta-worker` "Landing"). Git refuses its push when another job was faster; it then catches up and tries again, conflicts included,
    without a round of yours. The brief says one of two:
    - nothing: it lands when it is done. The usual case.
    - "report first": for a job with approved previews, or one you want to see before others build on it. Compare its lines with the previews, then
      `worker <job> "land it: delta-worker, Landing"`.
-4. **After each landing**: `git show --stat <hash>` has only the job's files and no protected one, and the report's problems and open questions are settled. No review,
-   no suite run. Something is wrong → another round of the same worker, which lands a new commit; never rewrite `<int>`.
+4. **After each landing**: `git show --stat <hash>` has only the job's files and no protected one, and the report's problems and open questions are settled. No suite run. Something is wrong → another round of the same worker, which lands a new commit; never rewrite `<int>`.
    Not landed → the report says why. A red hook goes back to the edit agent. "The shared folder has unsaved files" → find out whose they are (`delta blame`) before anything else.
-
-### The test job: once per milestone
-
-When the milestone's jobs have landed, start ONE test job, an edit agent like the others: its brief says "test job", and names the plan, the milestone's start commit, the reports of
-its jobs and the last suite time. It works as `delta-worker` "Test job" says and lands like any job. Compare its suite time with the last one (`orchestrator-core` "Timings"). Failures left → `orchestrator-core` "Escalation on failure".
-Meanwhile start the next milestone's jobs that don't build on what fails: only the push waits.
-
-### The advisor: one review per milestone
-
-As soon as only the last jobs of the milestone still run, start ONE advisor on what has landed, at the latest together with the test job: the Agent tool with `subagent_type: "advisor"` and
-no `model`. When the last jobs and the test job have landed, send it the new end commit (SendMessage): it reviews only what came since. Its must-fixes start at once, also beside the test job. It works in the push clone, so never while a push
-runs. **Only the push waits for the review and its fix**: go on starting the next milestone's jobs. Its brief: the push clone, the shared folder, the commit the milestone started from and the one to review up to, the jobs still missing, its
-goals (one line per job), the jobs' reports, the sources that decide. It works as `delta-worker` "Milestone review" says: compares where the milestone
-started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
-
-Then you decide, from its page:
-- **Must fix** (blocker, regression, unmet goal): confirm the label, then ONE round for all of them: continue the worker that wrote the code, or a new job if they are in several workers' code. The same advisor checks that fix only, not everything again (SendMessage with the new commit).
-- **Record** and **ignore**: one job or the fix job adds the ignored tests; no round. Then push the last commit the advisor passed. Jobs of the next milestone landed before the fix
-  → no push now: both milestones go out together, after the next one's test job and review.
-- **Refactor**: the fix job (or the next one) adds them to the repo's list of refactor candidates; no list: the handover, then the final report (`orchestrator-core` §6).
-
-A job that others will build on (a shared mechanism): ask the advisor for an early look at it while the next job starts.
 
 ### A push
 
-Land often, push once per milestone (`orchestrator-core` §1b says when): the push runs the full suite and is the slowest
-step. Start one land worker: `land` (§4), with the
-milestone's start commit and the last suite time in `brief-land.md`; what it checks and reports is in the skill. It follows the repo's `land` skill: it pushes one fixed commit from that
-separate clone, so jobs go on landing meanwhile. One push at a time, also between orchestrators. Red → nothing is pushed; it names the job
-responsible and you start a fix job.
+Land often, push once per milestone. **The push is the milestone's test**: its hook runs the full suite, and nothing else runs it. The moment the last job has landed,
+start one land worker: `land` (§4), with the milestone's start commit and the last suite time in `brief-land.md`; what it checks and reports is in the repo's `land` skill. It pushes one fixed commit from that
+separate clone, so the next milestone's jobs that don't build on something red start meanwhile. One push at a time, also between orchestrators.
+
+- **Green**: pushed, the milestone is done. Compare its suite time with the last one (`orchestrator-core` "Timings").
+- **Red**: nothing is pushed. Read only the list of failures and give each cause to the worker whose job made it (`worker <job> "<failures>"`), all of its causes in one round; two jobs together
+  cause it → the one that landed last. When they have landed, push again.
+- **Nothing else holds the push**: known bugs, notes and refactors found meanwhile go in the next milestone.
 
 ## 4. Starting a worker
 
@@ -154,9 +126,9 @@ Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-
   the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
 - **Continue or start new?** Changes to the same code: one job, if you know them in advance. If one comes up later, continue the worker that did that
   code well: `worker <job> "<prompt>"`; it brings its own copy up to date. Start a new worker for other code, after a
-  misunderstanding, and for every review.
+  misunderstanding.
 - You can't steer a worker while it runs. Stop it with `systemctl --user stop <UNIT>-<job>`, then another round with the correction.
-- **Read-only workers (scans, plans) run in opencode**, as `opencode-orchestrator` launches them, with `--agent plan`, in the shared folder. They can't write
+- **Read-only workers (scans) run in opencode**, as `opencode-orchestrator` launches them, with `--agent plan`, in the shared folder. They can't write
   files: the answer is their final message; save it in the work dir. The shared folder may move on meanwhile, so they cite the commit they read.
 - **Build dir: one per worker, never shared.** With a shared one the build tool can take another worker's build for its own and the
   tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. The first build in a new copy is slow.
@@ -173,13 +145,13 @@ generator script (unescaped backticks once ran a whole test suite and pasted 300
 - **Standing worker rules are in the repo** (`delta-repo-notes` has the path; the brief names it). The epic's `worker-env.md` holds only what is special to this epic,
   and at once every answer the next jobs need too.
 - Don't copy skill rules into a brief; name the skill. A copied rule hides that the skill isn't working.
-- The plan file and the thread to ask about it. The plan file wins over what `thread ask` answers.
+- The plan file and its section for this job.
 - WHERE the code goes (the owning file / module), not only what may be edited.
-- The source text that decides the behaviour: a plan agent collects it, you check the deciding sentence. "No other citations":
+- The source text that decides the behaviour: a scan may collect it, you check the deciding sentence. "No other citations":
   workers invent quotes.
 - "If the baseline doesn't build, stop and ask."
 - "Before changing production code on a red test, check the test's own setup." No pipes on build tools.
-- Absolute path of the report file (and, for plan and review jobs, of its `-details` file). Plus the repo's brief rules from `delta-repo-notes`.
+- Absolute path of the report file. Plus the repo's brief rules from `delta-repo-notes`.
 
 ## 6. Pitfalls (Delta's own: `delta` §3)
 

@@ -66,16 +66,16 @@ don't edit the same files: split by file, not by kind of change.
 
 | Tier | Who runs it | What |
 |---|---|---|
-| compile | the editing worker, every job | while writing: a compile check of code and tests. At the end, once: format, lint, clippy, and for a job that changes behaviour one filtered run of its own tests. A bug fix: its one test, red first |
-| fast | one test job per milestone, when its jobs are merged | the whole FAST suite (`just test`) without stopping at the first failure; all failures sorted by cause and fixed together; only the failed tests until they pass; the whole suite again |
-| full | on push only: the pre-push hook (`just test-all` = fast + previews + `_slow`), or a verify worker | everything, incl. slow e2e suites |
+| compile | the editing worker, every job | while writing: only a compile check of code and tests. No test runs |
+| package | the same worker, once, when everything is written | all tests of each package it changed, without stopping at the first failure; it fixes its own reds; then format, lint, clippy |
+| full | the push only: the pre-push hook (`just test-all` = fast + previews + `_slow`) | everything, incl. slow e2e suites |
 
 - **One push per milestone**, not after every job: the push is the slow part. A job still unfinished when the others are done moves
   to the next milestone. Also push finished work when the epic ends. `/pause` and `/end-day` don't push.
-- **The test job** gets the jobs' reports and the plan: they say what was meant to change. A failure is a mistake in the code, or a
-  test that states the old behaviour; only the plan or the source may say it is the second. It never weakens a test to get green. A
+- **A red push**: nothing is pushed; each cause goes back to the worker whose job made it, then push again. A failure is a mistake in the code, or a
+  test that states the old behaviour; only the plan or the source may say it is the second. Never weaken a test to get green. A
   failure nobody can explain: bisect over the milestone's commits.
-- While the test job runs, start and merge the next milestone's jobs that don't build on what is failing: only the push waits.
+- No separate test job, review or planning agent: the author tests, the push checks, the orchestrator plans with the user. What slips through is a known bug for a later milestone.
 - Slow suites never run inside an editing job unless the job is about that suite.
 
 ## 2. Write the brief
@@ -109,14 +109,12 @@ plan or a read-only worker's report, and open only the lines that decide the des
 - **Failing-test stop** (always, also in `worker-env.md`): if a test still fails after a fix the worker expected to work, it stops:
   no more edits, no extra run. It hands back what it expected, what happened, what it changed, and ranked hypotheses. Never repeat a
   slow or outward-facing run (e2e, anything that sends to a service) without a change that could alter its result.
-- **When to test** (always): "compile only" for a move or a new wording, "its own tests, once, at the end" for new behaviour, "the one red test" for a bug fix, "the whole suite" for the test job (§1b). A
-  filtered run has every test you need of one package in ONE call (`just tp <package> 'a|b'`): a workspace-wide `just t` re-links
-  every test binary (`rust-env-rs` §2b).
+- **When to test** (always): "all tests of the packages you changed, once, at the end"; "no tests" when only documents or wording change (§1b).
 - **Report**: the worker writes the full report to a file in the shared work dir and hands back only a short summary, the file path
   and open questions last.
 
-**Plan first** when the design is open or the change reaches beyond one place: a read-only plan worker, checked against your map and
-acceptance checks, then an editing worker applies the approved plan.
+**Plan first** when the design is open or the change reaches beyond one place: settle it with the user, from the lines you read or a read-only scan; then an editing worker applies the
+approved plan.
 
 ## 3. Verify — never trust the self-report
 
@@ -175,6 +173,6 @@ and when it resets.
 - Outcome per step: commit hash, one-line result, worker kind + model.
 - What you verified yourself vs. what is the worker's word. Uncommitted changes left, deviations you accepted and why.
 - Known bugs recorded in this epic, each with its test and proposed fix; follow-ups.
-- Refactor candidates from the reviews and reports: all of them go in the repo's list when it has one, else here, the most repeated
+- Refactor candidates from the reports: all of them go in the repo's list when it has one, else here, the most repeated
   shape first, with one before/after each. The user picks; what they pick is planned with the language's refactor skill.
 - Open decisions for the user, proposed skill/tool fixes, next step.

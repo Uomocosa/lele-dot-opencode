@@ -6,7 +6,7 @@ For `opencode-orchestrator` and `claude-orchestrator`. In a repo set up for Delt
 
 - `git -C <dir> status --short` and `git -C <dir> log --oneline -1`: note the baseline. A dirty tree you did not expect → ask
   the user before starting.
-- **One editing worker at a time per directory.** Read-only plan workers may run in parallel.
+- **One editing worker at a time per directory.** Read-only scans may run in parallel.
 - **No edits or builds in the target directory while a worker is running** (not even to clean up). Read-only checks are fine.
   Runs that compete for the same resources (cargo lock, a shared display, a rate-limited network) wait until the worker is idle.
 - After every job read the diff before the next job starts: a worker that diverged costs one job, not the whole request.

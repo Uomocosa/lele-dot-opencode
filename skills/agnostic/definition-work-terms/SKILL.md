@@ -12,8 +12,8 @@ Use these names in plans, briefs, reports and reviews.
 | Name | What it is | What to do |
 |---|---|---|
 | **Epic** | The whole goal, usually one plan | Split it into milestones; a small one is a single milestone. Done when all are pushed and its known bugs are listed for the user |
-| **Milestone** | The part of an epic that is tested, fixed, reviewed and pushed as one | First all its jobs, then the whole test suite once, all failures fixed together, one review, one push. A job that lags behind moves to the next milestone |
-| **Job** | The related tasks one worker does in one go | One brief, one worker, one commit that lists its tasks, landed by that worker. Done when everything compiles, lint is clean and, if it changes behaviour, its own test passes; all other tests run with the milestone |
+| **Milestone** | The part of an epic that is tested and pushed as one | First all its jobs, then one push, which runs the whole test suite; red → each cause back to its job, push again. A job that lags behind moves to the next milestone |
+| **Job** | The related tasks one worker does in one go | One brief, one worker, one commit that lists its tasks, landed by that worker. Done when everything compiles, lint is clean and all tests of the packages it changed pass; the whole suite runs with the push |
 | **Task** | One result: a feature, a fix, a changed word or type | One line in the job's brief and one in its report. Never a worker of its own when it fits a job |
 | **Round** | One more pass on finished work | Only for a blocker, a regression or an unmet goal, and only for that |
 
@@ -41,7 +41,7 @@ Take the first row that fits:
   smallest part if its own goal fails without it.
 - **Out of reach is a known bug.** Nothing that exists (code, data, a green test) reaches a would-be blocker or regression: label it known bug.
   If this milestone caused it, a job of the next milestone fixes it; the user needn't ask.
-- **The label decides, not the tone of a review.** In doubt between two labels, take the lower one. Don't add small things to a round
+- **The label decides, not the tone of a report.** In doubt between two labels, take the lower one. Don't add small things to a round
   because it runs anyway.
 - **Who decides**: whoever finds the problem labels it and proposes a solution; the orchestrator confirms the label. A
   problem outside the job is recorded, not fixed, unless it is a blocker.
@@ -59,7 +59,7 @@ Other languages: the test framework's "expected failure" or skip, with the same 
 - See it fail for the right reason before ignoring it.
 - Every editing job does this, a refactor too. A line in a report alone is not recorded.
 - The list of known bugs is a search for `known bug:`; keep no second list.
-- Agents that may not edit (plan, review) describe the test in their report; the job's editor adds it.
-- An ignored test doesn't say when it starts passing: before each milestone's push, run only the ignored known bugs and
-  re-enable those that pass.
+- Agents that may not edit describe the test in their report; the job's editor adds it.
+- An ignored test doesn't say when it starts passing: a job that changes that behaviour
+  re-enables it.
 - No test can reach the case: record it in the code's notes and in the report, and say why.
