@@ -12,6 +12,7 @@ stop its workers or edit its files unless the user asks. The user steers it; you
 
 **Earlier reports first**: `ls <workspace>/.local-run/orchestrator/*-advisor-*/report.md` (workspace = the folder that holds the repos). Read the
 newest; it links the older ones. Its "Check next time" table is your first task. Then `<workspace>/.local-run/orchestrator/PROPOSALS.md`.
+Before measuring, read `<workspace>/.local-run/orchestrator/experiments/README.md`; afterwards add what you tried, why, the commands and the result, also when it failed.
 
 `T=<this skill's folder>/scripts/transcript.py` (reads local Claude Code transcripts, changes nothing in them):
 
