@@ -31,7 +31,8 @@ and costs more of what runs out first is no gain.
 2. **Is the PC free?** No other agent, build, backup, game or heavy program; enough free memory and disk; repo clean and pushed. If not, say what is in the way and stop; close nothing yourself.
    Check again before each long run. The user starts a game or asks for the PC → stop your runs at once.
 3. **Baseline.** Measure what the project does often: the check while editing, one filtered test, the test build, the full suite, the commit and push hooks.
-   Do it after a real edit, in the main package and in one it depends on; a run with nothing to build says little. For each: wall time, CPU time, peak memory, disk written, exit code.
+   Do it after a real edit, in the main package and in one it depends on; a run with nothing to build says little. For each: wall time, CPU time, disk written, exit code, and peak memory twice:
+   of all its processes together (for the report: it decides how much fits side by side) and of the largest single one (for the log: it finds the culprit).
 4. **Find the cause with a profiler, before any idea for a fix.** Split each number first: waiting, compiling, linking, running tests, hooks. Then profile only the largest part, from the overview to the detail:
    which step → which package or test → which function. Look for one cause shared by many slow tests before tuning a single test. Rust: `references/rust.md`.
    No single cause is a result too: write it down and go on.
