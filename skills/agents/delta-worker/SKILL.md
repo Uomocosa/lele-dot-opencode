@@ -21,8 +21,8 @@ Load `delta` for what Delta is and `definition-work-terms` for the names of work
 - **Builds run low priority** (you were started that way; don't override it). Run builds and tests only through
   the repo's task runner (e.g. `just t`/`just tp`), never raw `cargo test`. NEVER pipe them into
   `tail`/`head`/`grep`; append `2>&1` and read the whole output.
-- **Compile, then only your own test.** Write all tasks of the brief, with their tests, and check often that code and tests compile (Rust: `cargo check` on the whole workspace
-  with all targets at the end, on one package in between). A job that changes behaviour then runs its own new and changed tests, in one filtered run at the end; a move or
+- **Compile, then only your own test.** Write all tasks of the brief, with their tests, and check often that code and tests compile (Rust: with the repo's clippy command,
+  the one its commit hook runs, never `cargo check`: clippy finds the same errors and the hook reuses its result). A job that changes behaviour then runs its own new and changed tests, in one filtered run at the end; a move or
   a new wording runs none. A **bug fix**: its one test, seen red before the fix and green after it. Everything else runs once per milestone, in the test job.
 - **An approved preview**: as soon as it compiles, compare your line with the preview word by word. Different → finish the other tasks, and put both lines and the reason at the
   top of the report.
@@ -60,8 +60,8 @@ The shared folder is the git remote `local`, `<int>` its branch. Land when the j
 
 1. **Hooks, in every round**: the checkout is made anew each time and has none; without them a commit checks nothing. Install the repo's commit hooks as its worker
    rules say, never the pre-push hook.
-2. **Commit**: write the message to `msg-<job>.txt` beside the brief (its first line names the job and is used for no other commit: the orchestrator's commands find
-   landed jobs by it), then `git add -A && git commit -F <that file>`. The hooks run format, lint and clippy, so don't run them yourself before it. Red → fix, commit again.
+2. **Commit**: write the message to `msg-<job>.txt` beside the brief (its first line names the job), then `git add -A && git commit -F <that file>`. Before it, let the formatter write its changes, then run the repo's lint and its clippy command until both
+   are clean, fixing all the errors of a run together. The hooks repeat them, quickly when nothing changed. Red → fix, commit again.
 3. **Catch up**: `git fetch local && git rebase local/<int>`. A conflict: keep what both sides meant, `git add`, `git rebase --continue`. New commits came in →
    `git commit --amend --no-edit`: a rebase runs no hooks, this checks your work together with theirs.
 4. **Look**: `git diff --stat local/<int>` lists only files of this job, and none that the brief or the repo protects. `git diff --check local/<int>` names no conflict marker.

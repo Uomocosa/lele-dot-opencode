@@ -25,26 +25,46 @@ worker $JOB $PROMPT="":
           python3 -c 'import json,sys;print(json.load(sys.stdin)["thread_id"])' >"$D/child-$JOB.id.new"
         mv "$D/child-$JOB.id.new" "$D/child-$JOB.id"; exec 9>&-
       fi
-      build=$BUILD_DIR$JOB
-      if [ ! -d "$build" ]; then
-        # Take over the build folder of a merged job (its commit is in the history) that doesn't run; under the merge lock, a merge may be using it
-        exec 9>"$(git rev-parse --absolute-git-dir)/orchestrator.lock"; flock 9
-        for msg in "$D"/msg-*.txt; do
-          old=${msg##*/msg-}; old=${old%.txt}
-          if [ "$old" != "$JOB" ] && [ -d "$BUILD_DIR$old" ] && ! systemctl --user is-active -q "$UNIT-$old" &&
-            git log -300 --format=%s | grep -Fx -- "$(head -n 1 "$msg")" >/dev/null; then
-            # Old dates on Cargo's records of the repo's own crates: it rebuilds their code, never runs the old job's.
-            # Not on the others: Cargo would build dependencies with a build script again, and all that use them
-            cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys;[print(p["name"]) for p in json.load(sys.stdin)["packages"]]' |
-              while read -r crate; do find "$BUILD_DIR$old" \( -path "*/$crate/*/fingerprint/*" -o -path "*fingerprint/$crate-*" \) -name 'dep-*' -exec touch -d @0 {} +; done
-            mv -T "$BUILD_DIR$old" "$build"; echo "build folder: taken over from $old"; break
-          fi
+      # The build folders $BUILD_DIR1, 2, .. belong to all epics and stay. $build/owner names the last worker's unit; no longer active = free. The pool lock is held until the worker runs
+      exec 8>"${BUILD_DIR}pool.lock"
+      crates=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys;[print(p["name"]) for p in json.load(sys.stdin)["packages"]]')
+      take() { # an own earlier folder first, else a free one
+        build=""; local dir owner
+        for dir in $(ls -dv "$BUILD_DIR"[0-9]* 2>/dev/null); do
+          owner=$(cat "$dir/owner" 2>/dev/null || true)
+          if [ "$owner" = "$unit" ]; then build=$dir; return; fi
+          [ -n "$build" ] || { [ -n "$owner" ] && systemctl --user is-active -q "$owner"; } || build=$dir
         done
-        exec 9>&-
+      }
+      flock 8; take
+      if [ -z "$build" ]; then
+        flock -u 8; exec 7>"${BUILD_DIR}copy.lock"; flock 7 # one copy at a time: several at once choke the disk
+        flock 8; take
+        if [ -z "$build" ]; then
+          flock -u 8
+          # The boot backup (cron: "sleep 10m && timeshift --create") uses the same disk
+          for _ in $(seq 60); do pgrep -f '[t]imeshift --create' >/dev/null || break; sleep 20; done
+          ! pgrep -f '[t]imeshift --create' >/dev/null || echo "WARNING: the backup still runs after 20 minutes, copying anyway: tell the user"
+          # Dependencies only: a new checkout rebuilds the repo's own crates anyway
+          skip=(); for crate in $crates; do skip+=("--exclude=/debug/build/$crate/"); done
+          rm -rf "${BUILD_DIR}new"
+          ionice -c3 rsync -aH "${skip[@]}" --include=/debug/{build,deps,.fingerprint}/ --exclude='/debug/*' "$SEED/" "${BUILD_DIR}new"
+          flock 8; n=1; while [ -e "$BUILD_DIR$n" ]; do n=$((n + 1)); done
+          build=$BUILD_DIR$n; mv -T "${BUILD_DIR}new" "$build"; echo "build folder: $build, new"
+        fi
+        exec 7>&-
       fi
-      if [ ! -d "$build" ]; then rm -rf "$build.new"; rsync -aH --exclude=/debug/incremental "$SEED/" "$build.new"; mv "$build.new" "$build"; echo "build folder: copied"; fi
+      if [ "$(cat "$build/owner" 2>/dev/null)" != "$unit" ]; then
+        # Old dates on Cargo's records of the repo's own crates: it rebuilds their code, never runs the last job's.
+        # Not on the others: Cargo would build dependencies with a build script again, and all that use them
+        own=(-false); for crate in $crates; do own+=(-o -path "*/$crate/*/fingerprint/*" -o -path "*fingerprint/$crate-*"); done
+        find "$build" \( "${own[@]}" \) -name 'dep-*' -exec touch -d @0 {} +
+        echo "$unit" >"$build/owner"
+      fi
+      echo "build folder: $build"
       just -f "{{justfile()}}" _start "$JOB" "$HOME/.cache/pi-start" "$build" "/delta-join $(cat "$D/child-$JOB.id")" \
-        "$UNIT/$JOB: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then: ${PROMPT:-read and do $D/brief-$JOB.md}"
+        "$UNIT/$JOB: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then: ${PROMPT:-read and do $D/brief-$JOB.md}" 8>&-
+      exec 8>&-
     fi
     just -f "{{justfile()}}" _wait "$JOB"
 

@@ -60,7 +60,7 @@ read a report, look at the lines it points to.
   needs a build or a trial merge is an edit agent's job.
 - **Edit agents: no fixed number.** Whenever a job has landed, start every job of the plan's graph (`delta-plan` step 5) whose waits have all landed. Hold the next
   one only while
-  - the disk has no room for its build folder next to what the push needs (size: `delta-repo-notes`), or
+  - all build folders of the pool are in use and the disk has no room for one more next to what the push needs (size: `delta-repo-notes`), or
   - the PC stalls: swap and `/proc/pressure/io` keep rising (the agents' shared memory limit already protects the user's programs), or
   - workers keep getting their landing refused because others are faster: more of them then only repeat the check.
 
@@ -108,8 +108,9 @@ Meanwhile start the next milestone's jobs that don't build on what fails: only t
 
 ### The advisor: one review per milestone
 
-When the test job is green and has landed, start ONE advisor: the Agent tool with `subagent_type: "advisor"` and no `model`. It works in the push clone, so never while a push
-runs. **Only the push waits for the review and its fix**: go on starting the next milestone's jobs. Its brief: the push clone, the shared folder, the commit the milestone started from and the one it ends at, its
+As soon as only the last jobs of the milestone still run, start ONE advisor on what has landed, at the latest together with the test job: the Agent tool with `subagent_type: "advisor"` and
+no `model`. When the last jobs and the test job have landed, send it the new end commit (SendMessage): it reviews only what came since. Its must-fixes start at once, also beside the test job. It works in the push clone, so never while a push
+runs. **Only the push waits for the review and its fix**: go on starting the next milestone's jobs. Its brief: the push clone, the shared folder, the commit the milestone started from and the one to review up to, the jobs still missing, its
 goals (one line per job), the jobs' reports, the sources that decide. It works as `delta-worker` "Milestone review" says: compares where the milestone
 started, what it wanted and where it ended, and reports to you. It edits nothing, starts nobody and decides nothing.
 
@@ -144,7 +145,7 @@ just -f $J land <n> <commit> "<milestone>"  # push worker, in the push clone
 ```
 
 Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-<job>.txt` (the worker's commit message), `report-<job>.md`, and `merge.env` with the settings
-(copy them from the repo's `delta-repo-notes`): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY`, `SEED` (the push clone's warm build folder), `PUSH` (the push clone) and `BUILD_DIR`.
+(copy them from the repo's `delta-repo-notes`): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY`, `SEED` (the push clone's warm build folder), `PUSH` (the push clone) and `BUILD_DIR` (start of the pool's folder names, the same for all epics).
 
 - Run `worker` and `land` with the Bash tool's `run_in_background` and the maximum timeout, one command per worker. You are told when
   it exits, also when you are idle.
@@ -159,8 +160,8 @@ Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-
   files: the answer is their final message; save it in the work dir. The shared folder may move on meanwhile, so they cite the commit they read.
 - **Build dir: one per worker, never shared.** With a shared one the build tool can take another worker's build for its own and the
   tests check the wrong code. Check once per repo that its task runner doesn't override the one you set. The first build in a new copy is slow.
-  `worker` takes over the folder of a landed job (it looks for the first line of `msg-<job>.txt` in the history) and copies `SEED` only when there is none: leave landed
-  jobs' folders in place while jobs are left to start.
+  `worker` takes a free folder from a pool that all epics share. When all are in use it adds one, with only the dependencies from `SEED`: one copy at a time, and never
+  beside the PC's backup, so a start can take a while. Never delete a pool folder unless the user says so.
 
 ## 5. The brief
 
