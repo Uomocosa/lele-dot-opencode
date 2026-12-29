@@ -1,0 +1,26 @@
+# Profiling a Rust project
+
+For who runs step 4 on a Rust repo. Use the repo's own recipes where they exist. Flags with `-Z` need a nightly toolchain; add them in a throwaway copy with its own `CARGO_TARGET_DIR`.
+
+## The build is slow
+
+| Question | Command |
+|---|---|
+| Which package, and what waits for what? | `cargo build --timings` (with the repo's usual flags) |
+| Which compiler phase takes the time and the memory? | `cargo rustc -p {{crate}} --lib --profile test -- -Ztime-passes` |
+| Which generic functions produce the most machine code? | the same with `-Zdump-mono-stats=<dir> -Zdump-mono-stats-format=json` |
+
+- `-Ztime-passes` prints time and memory per phase. It says which fixes can't help: a faster linker is useless when linking is a small part.
+- Most time in code generation: look at how much code is generated (generics, macros, dependencies' generics) before trying settings.
+- Without `--profile test` you measure the package without its tests.
+
+## The tests are slow
+
+1. **Per test**: `cargo nextest run` prints times, and its JUnit file keeps them if the repo sets one up. Sum them per module: one slow group or a few slow tests?
+2. **Per function**: sample a few slow tests from that group. Get the test binary with `cargo nextest list --message-format json` (`binary-path`).
+   - `perf record -g <binary> --exact <test>`, then `perf report`.
+   - `perf` not permitted → `cat /proc/sys/kernel/perf_event_paranoid`; above 2, normal users may not use it. Ask the user to run `sudo sysctl kernel.perf_event_paranoid=2`
+     (your own programs only, until the next restart). Don't write a replacement profiler.
+3. **Read it**: a function on the stack in most samples of several tests is the shared cause. Ask who calls it so often before making it faster.
+
+For a benchmark of one small function, pass inputs and results through `std::hint::black_box`, or the compiler may remove the work.
