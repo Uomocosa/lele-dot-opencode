@@ -1,6 +1,6 @@
 ---
 name: ui-design-review
-description: Use on ANY UI job an orchestrator runs (layout, visuals, animation, polish — any engine or framework). The orchestrator pictures the finished result itself, fills every gap the user left with its own taste, briefs workers with exact values, then reviews the workers' screenshots AND videos (mp4) against the user's words and any reference images before the user sees anything. At most 2 fix rounds. Design and review never go to a worker.
+description: Use on ANY UI job an orchestrator runs (layout, visuals, animation, polish — any engine or framework). The orchestrator pictures the finished result itself, fills every gap the user left with its own taste, tries a new look as a quick HTML/CSS mock-up before anything is built, briefs workers with exact values, then reviews the workers' screenshots AND videos (mp4) against the user's words and any reference images before the user sees anything. At most 2 fix rounds. Design and review never go to a worker.
 ---
 
 # UI design and review (orchestrator only)
@@ -29,7 +29,26 @@ the user to specify each one is a failure. Nobody should have to say "make the a
    - **Kept as-is** — what you will not touch.
    - **What done looks like** — a few checks you can see in a frame or a clip.
 3. Do not ask the user to approve the brief first. It ships with the result so they can correct
-   only the choices you made.
+   only the choices you made. A mock-up (below) is different: the user sees it before anything is built.
+
+### Try the look as an HTML and CSS mock-up first
+
+For a new screen or a look that changes in many places, build the picture before the product: a small HTML and CSS page, turned into an image by a
+browser without a window. It takes minutes, a change is one line, and nobody has to guess what the words mean. Skip it for a
+small change to a screen that exists.
+
+1. **Real content, one hard case.** Real texts, names and pictures, in a crowded situation: long names, many items, every state that matters.
+   An empty screen always looks good.
+2. **Only what the target can do.** Check first what the real UI toolkit lacks (gradients, blur, turned elements, fonts). Use something it lacks only
+   if you know how it will be made there, and write that down.
+3. **Show the picture, say that it is a drawing**, and which parts are not designed yet. Where taste decides, show variants side by side. Change it until the user
+   likes it: the approved picture is the target.
+4. **The page is the source of the values.** Sizes, colours, positions and fonts go from its code into the plan; workers get those and the path of the page.
+   If text and page differ, the page wins. Keep page and picture in the task's work directory.
+5. **Review against it** (phase 3): the product's screenshot beside the approved picture, at the same size and with the same content where possible.
+   Tell the user which differences stay, and why.
+
+A still picture shows no motion: describe it with values, or animate the page and capture frames.
 
 ## Phase 2 — Brief the workers
 
