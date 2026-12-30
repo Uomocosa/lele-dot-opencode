@@ -131,6 +131,12 @@ pub fn increment(state: &mut {{module}}::ClickerState, amount: u64) {
 }
 ```
 
+### Bevy and WASM
+
+**Bevy compiles to WASM, systems and `World` included.** Never give "it's WASM" as a reason to leave Bevy out. A guest has its own
+memory, so its systems see only the guest's own `World`: the host's data is copied in and changes are sent back. What a `World` in the
+guest costs: measure it before calling it too slow.
+
 ## Notes
 
 - Compose plugins as a tuple: `app.add_plugins((p2p::Plugin::new(cfg), sync::Plugin));`.
