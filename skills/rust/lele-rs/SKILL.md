@@ -100,6 +100,18 @@ If `cargo clippy --all-targets --all-features -- -D warnings` surfaces a `clippy
 
 Rationale: `clippy_config` (LELECORE012) forces `pedantic=deny` + `nursery=deny`; per-site `allow` defeats the deny. Only the user decides which pedantic/nursery lints are noise for this workspace. This gate also applies to file-level `#![allow]` and `Cargo.toml` global `allow` overrides — both need explicit user approval.
 
+## `unsafe` and C functions Gate — IMPORTANT
+
+**No agent may write `unsafe`, `extern "C"`, `#[no_mangle]` / `#[export_name]`, or a hand-written C binding on its own.**
+
+1. Look for a safe way first: the standard library, a maintained crate that does it for us, another design.
+2. None works → stop and show the user the exact code, why it is needed, and which alternatives failed and why.
+3. Only the user's explicit yes for that place allows it. It never extends to a copy or another file.
+4. Approved code lives in one place, behind a safe function, with a `// SAFETY:` comment.
+5. Existing uses are not precedent: report them.
+
+This is about code we write. A library that uses `unsafe` inside, or whose macro generates it, is fine.
+
 ## Lele Config Enforcement
 
 `lele_enforce_config` and `lele_hook_resync` are retired (2026-10-10) — there is no floor-task
