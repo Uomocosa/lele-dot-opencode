@@ -48,8 +48,8 @@ Shell calls need `export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.carg
 
 - A killed `opencode run` (e.g. the Bash 2 h background limit) does **not** stop its session: it
   keeps working inside opencode's background service. Before starting or resuming any worker in
-  the same directory, export the old session and wait until its last message has
-  `"type": "idle"` (re-export every ~15 s; no new messages for 2 min also counts as stopped).
+  the same directory, check that the old session is gone from `opencode api session.active`, which lists every
+  session the service is running now. Still there → wait for it, or stop it ("Stop a running worker").
   Whether to wait, resume (`--session`) or split the job: `orchestrator-core` "A worker that takes too long".
 - If the task has a slash command (e.g. `/lint-fix`), the worker prompt is that command plus its
   argument. Otherwise write the brief (orchestrator-core §2).
@@ -57,15 +57,28 @@ Shell calls need `export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.carg
 
 ## Launch
 
-**Low priority, always**, so the PC stays usable: prefix every `opencode run` with `nice -n 19 ionice -c3`. Builds run inside
-`opencode serve --service`, which the first run spawns; it and every later build inherit that priority.
+**Two ways to run a worker.** By default it runs inside the shared background service (`opencode serve --service`), and so do its
+builds, at the priority the service was started with: `nice` on `opencode run` doesn't reach them (checked 2027-01-01).
+
+| | Shared service (default) | `--standalone` in its own scope |
+|---|---|---|
+| Use for | scans, plans, edits with little to build | jobs with heavy builds or tests |
+| Priority of its builds | the service's, usually normal | low |
+| Stopped halfway | the session is kept and can be resumed | **the conversation is lost** (2027-01-01); edited files stay |
+
 Run your own builds, test runs and pushes as
 `systemd-run --user --scope --quiet -p MemoryHigh=6G -p CPUWeight=1 -p IOWeight=1 nice -n 19 <cmd>`.
 
 From the target directory, in the background, with a session title you can find again:
 
 ```bash
-cd "<dir>" && nice -n 19 ionice -c3 opencode run -m <model#variant> --auto --format json --title "<short title>" "<prompt>" \
+# shared service
+cd "<dir>" && opencode run -m <model#variant> --auto --format json --title "<short title>" "<prompt>" \
+  < /dev/null > <scratch>/<title>.jsonl 2>&1
+
+# own process, low priority. A scope, not a service unit: opencode works in $PWD, and a service unit sets that to the home folder
+cd "<dir>" && systemd-run --user --scope --quiet --collect --unit=<unit> -p CPUWeight=1 -p IOWeight=1 nice -n 19 ionice -c3 \
+  opencode run --standalone -m <model#variant> --auto --format json --title "<short title>" "<prompt>" \
   < /dev/null > <scratch>/<title>.jsonl 2>&1
 ```
 
@@ -81,9 +94,7 @@ Always close stdin (`< /dev/null`): started in the background with stdin open, `
 waits for input and never starts the session. Confirm it started: the `.jsonl` gets a
 `step_start` line within a minute, or the session export gains messages.
 
-If the run was started detached anyway, poll the export **written to a file first** (piping
-`opencode session export` straight into a JSON parser truncates large sessions) until its last
-message has `"type": "idle"`. Never wait on `pgrep -f "<title>"`: it matches the watcher's own
+If the run was started detached anyway, wait until its session is gone from `opencode api session.active`. Never wait on `pgrep -f "<title>"`: it matches the watcher's own
 command line and never ends.
 
 Then find the session id: `opencode session list` (run in `<dir>`), newest first.
@@ -110,6 +121,7 @@ Wall-clock slowness alone is not throttling: always look at model time.
 - The `.jsonl` stream can stop early while the session goes on in opencode's background
   service. **The source of truth is the session export:**
   `cd "<dir>" && opencode session export <session-id> > <scratch>/<title>-export.json`
+  (to a file first: piping it straight into a JSON parser truncates large sessions)
 - The session is finished when its last message has `"type": "idle"`; `info.outcome` says how it
   ended. The worker's final report is the text of the last assistant message.
 - Summarise with a short script: per assistant message, tool name + input path/command, and
@@ -118,10 +130,18 @@ Wall-clock slowness alone is not throttling: always look at model time.
 
 ## Stop a running worker
 
-There is no CLI abort, and killing `opencode run` does not stop the session. To stop a worker
-(e.g. it went over the test-run cap), ask the user to stop it in opencode. Meanwhile kill its test
-processes with a bracketed pattern (`pkill -f "[n]extest run -p <pkg>"`; an unbracketed pattern
-matches, and kills, your own shell).
+Killing `opencode run` does not stop a session of the shared service. Stop it through the service:
+
+```bash
+opencode api session.active                                      # ids of the sessions running now
+opencode api session.interrupt --param sessionID=<session-id>    # stops the agent and the command it is running
+```
+
+`{"interrupted":true}` = stopped, `false` = it wasn't running. Resume it as below. Interrupt only sessions you started: the service
+also runs the user's own.
+
+A `--standalone` worker isn't in that list: `systemctl --user stop <unit>.scope`. Its conversation is lost, so read its unfinished
+edits and start a new worker.
 
 ## Resume (answer the worker)
 
