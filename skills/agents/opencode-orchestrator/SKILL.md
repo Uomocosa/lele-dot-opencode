@@ -50,7 +50,7 @@ Shell calls need `export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.carg
   keeps working inside opencode's background service. Before starting or resuming any worker in
   the same directory, export the old session and wait until its last message has
   `"type": "idle"` (re-export every ~15 s; no new messages for 2 min also counts as stopped).
-  Long tasks: split them into turns well under 2 h, or resume the same session with `--session`.
+  Whether to wait, resume (`--session`) or split the job: `orchestrator-core` "A worker that takes too long".
 - If the task has a slash command (e.g. `/lint-fix`), the worker prompt is that command plus its
   argument. Otherwise write the brief (orchestrator-core §2).
 - Plan runs (`--agent plan`) may go in parallel; editing runs stay one per directory.
@@ -97,8 +97,9 @@ while the worker runs):
 
 Every 10 min it computes each step's **model time** = step duration minus its tool time (builds and tests
 excluded, so a slow `--release` build is never "throttled"). Events:
-- `THROTTLED` (last 3 steps ≥ 2 min model time each): log the model `limited` with `throttled: ~N min/step`
-  and resume/relaunch the job on the next FREE list model (model-roster "Slow = rate-limited").
+- `THROTTLED` (last 3 steps ≥ 2 min model time each, the script's setting): look at the worker and compare with
+  `model-roster` "Model speed". Really throttled → log the model `limited` with `throttled: ~N min/step`
+  and resume/relaunch the job on the next FREE list model (`model-roster`).
 - `SILENT` (no event for 30 min inside an open step; may be a very long test run): check the export
   before acting.
 - `DONE`: the stream went idle; the launch notification normally arrives first.

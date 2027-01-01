@@ -7,7 +7,7 @@ description: Shared rules for every orchestrator skill (delta-orchestrator, open
 
 You are the **orchestrator**. You do not do the task yourself: you brief a cheaper **worker**, run it, read what it really did,
 check it, and then either answer it yourself or bring the decision to the user. Your own context is the expensive part: spend it
-on mapping, briefing and verifying, never on bulk edits.
+on mapping, briefing and verifying, never on bulk edits. One exception: "A worker that takes too long" (§3).
 
 - HOW a worker is launched, resumed and read is in the calling skill. No Delta in the repo → also read `references/without-delta.md`.
 - **Load `definition-work-terms`** (epic, milestone, job, task, round; which problems to fix now or record) and **`model-roster`**
@@ -141,6 +141,28 @@ old one passed, run the OLD one first: if it passes, the difference is in the po
   suite, and tell the user right away: name and file:line, time, what makes it big, options that keep the coverage (workers put them in their report). The user decides
   about an old slow test: never speed-tune it on your own, never just raise timeouts. Typical cause: one test loads every fixture
   into one big setup; one small setup per fixture keeps the coverage.
+
+### A worker that takes too long
+
+The command that started it timed out, or the job runs much longer than planned. A timeout ends only the waiting: the worker usually still
+runs, so never start a second one on the same files. Look at what it did last:
+
+- It makes progress → wait for it again.
+- It doesn't → the job is yours now. Stop the worker, read its unfinished work, and find the cause: job too big, brief wrong or unclear, a tool or
+  test that hangs, a slow model, a busy PC. Remove the cause before this job continues, or the next try gets stuck in the same place.
+  Other workers go on meanwhile, unless the same cause affects them too. Then decide who finishes the job: the same worker with a sharper
+  brief, smaller jobs, or you.
+
+Write the cause in the plan file, so the next jobs are cut better.
+
+## Tools
+
+Check the ones that fit before you decide.
+
+- **PC pressure** (`/proc/pressure/{cpu,io,memory}`): shows whether the CPU, disk or memory is short; the load average doesn't say which.
+  Useful before starting a worker or trusting a timing. Past values: `~/.config/pc-notes.md`; add new ones there.
+- **Experiments log** (`<workspace>/.local-run/orchestrator/experiments/README.md`, workspace = the folder that holds the repos): what was already
+  measured or rejected. Useful before measuring or proposing a speed-up. Add yours.
 
 ## 4. Decide: answer it, or ask the user
 

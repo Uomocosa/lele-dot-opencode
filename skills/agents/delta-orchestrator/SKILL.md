@@ -57,7 +57,7 @@ read a report, look at the lines it points to.
 - **Look in on running workers now and then.** One that goes in circles is stopped: rethink the brief, don't let it go on.
 - **How many edit agents.** Whenever a job has landed, start the next of the plan's graph (`delta-plan`) whose waits have all landed: the one with the longest chain still behind it
   (its own minutes plus those of the jobs that wait for it) first. Only the end of the last job counts. Hold a job back while
-  - this PC's worker limit is reached (`~/.config/pc-notes.md`, also what runs out first; missing → measure, write it), or
+  - the PC has no room for it (Tools, "Room for another worker"), or
   - another worker wouldn't make the milestone end earlier: with the same total time, fewer workers win.
 
   Write in the handover what held a job back.
@@ -118,6 +118,13 @@ When a milestone is pushed, decide for every bug its reports name and that isn't
 
 A fix that fails or breaks something else: take it out, leave the bug recorded, tell the user.
 
+## Tools
+
+Besides those of `orchestrator-core`:
+
+- **Room for another worker**: PC pressure, what else is running (also other epics' workers and builds), and how heavy the next job is. Useful before
+  each start. What runs out first on this PC and what earlier jobs used: `~/.config/pc-notes.md`; missing → measure, write it.
+
 ## 4. Starting a worker
 
 Workers are background commands; no launch scripts of your own. Delta keeps every conversation and file: after a reboot or crash,
@@ -137,7 +144,7 @@ Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-
 
 - Run `worker` and `land` with the Bash tool's `run_in_background` and the maximum timeout, one command per worker. You are told when
   it exits, also when you are idle.
-- If the wait times out first, the worker keeps running: `worker <job>` again, without a prompt, only waits.
+- If the wait times out first, the worker keeps running: `worker <job>` again, without a prompt, only waits. First look whether it still makes progress (`orchestrator-core` "A worker that takes too long").
 - **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
   the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
 - **Continue or start new?** Changes to the same code: one job, if you know them in advance. If one comes up later, continue the worker that did that

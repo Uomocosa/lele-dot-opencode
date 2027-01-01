@@ -141,6 +141,12 @@ own, with its diff, not inside a list of other edits. A one-off command that is 
 saved needs no approval. A plan that needs one lists it under "New flags/commands" with why the
 alternatives don't work.
 
+## No hardcoded numbers
+
+Never put a number as a limit, threshold or target in skills, plans, briefs or proposals. Name what to check and let the
+agent decide. Exceptions: a number forced by an outside fact, with that fact next to it (a cache that expires after an
+hour), a setting a command needs, and measured values with a date, as past data.
+
 ## Shared work directory (orchestrator + workers)
 
 Plans, briefs, reports, logs and any scratch files for a task go in

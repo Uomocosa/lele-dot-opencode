@@ -67,15 +67,15 @@ event, append only, never edited:
 It is shared by every orchestrator: a `limited` line in the last 7 days means skip that model
 until 7 days have passed (see "Read the log first"). Every orchestrator must log its limits here.
 
-- **Slow = rate-limited.** A model that still answers but takes several minutes per step (e.g. ≥ 3 min
-  for a plain read or tool call, steady over 3+ steps) is being throttled: treat it exactly like
-  "Free usage limit reached". Log it `limited` with `throttled: ~<N> min/step`, and resume/relaunch the
+- **Model speed** (a tool): compare the time per step, without builds and tests, with what this model usually needs (past
+  values: `references/model-notes.md`; add new ones). Clearly slower over several steps, for plain reads too → it is being
+  throttled: treat it exactly like "Free usage limit reached". Log it `limited` with `throttled: ~<N> min/step`, and resume/relaunch the
   job on the next model per its "On rate limit" cell. Check step times in the session export
   (`time.created` → `time.completed` per message) whenever a job runs longer than expected.
-- EFFICIENT_MODEL missing, unavailable, throttled or silent (~5 min without output): log it, continue that job on
+- EFFICIENT_MODEL missing, unavailable, throttled or silent (much longer than its usual step, with no build or test running): log it, continue that job on
   BACKUP_MODEL and say so in the report. Try EFFICIENT_MODEL again at the next job. BACKUP_MODEL fails too → **STOP**.
 - FREE_MODEL exception: if it is rate-limited, missing, reports deprecated/unavailable, or stops
-  replying (no output for ~5 min), do NOT stop: log it, then resume (`--session`) or relaunch that
+  replying (silent, as above), do NOT stop: log it, then resume (`--session`) or relaunch that
   job on the next FREE list model that is not limited in the last 7 days and answers a probe. Only
   when EVERY FREE list model is limited or unavailable, resume on EFFICIENT_MODEL and continue;
   mention each switch in the report. (User, 2026-12-12: use all FREE models before EFFICIENT.)
