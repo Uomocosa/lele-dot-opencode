@@ -121,6 +121,7 @@ impl UnixTime {
   Test tags are name suffixes: `_slow` (over 30 s in the fast suite), `_png_preview`, `_scene_preview`, `_mp4_preview` (a plain `_preview` ending is NOT a tag).
   `just test` skips tagged tests; `just slow` / `just previews` / `just test-all` run them (rust-env-rs).
 - **No comments** in `src/`/`mtds/` except the final `// no test_usage necessary` opt-out.
+  What a comment would explain goes in a name or a log line (`definition-logging`).
 - **Helpers are methods.** No private `fn` anywhere (`helpers_are_methods`): a helper is a
   `pub(crate)` method or associated fn of the type it serves — an `#[atomic_delegates]` shell
   (body in `mtds/` — where the body goes is decided by the `mtds` rule when it is enabled)

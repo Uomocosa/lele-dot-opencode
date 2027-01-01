@@ -1,6 +1,6 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans), who test and land their own commits there with git, and pushes each milestone with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans), who test and land their own commits there with git, and pushes each milestone with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `worker-core` and `delta-worker`.
 ---
 
 # Delta orchestrator
@@ -83,7 +83,7 @@ handover and go on.
 
 1. **Brief** (§5): from the plan.
 2. **Edit**: a fresh worker writes everything with only the compile check, then runs all tests of the packages it changed, once, and fixes its own reds
-   (`delta-worker` "Compile, then test once"). It records the problems it finds and writes its report.
+   (`worker-core` "Compile, then test once"). It records the problems it finds and writes its report.
 3. **Land**: the worker does it (`delta-worker` "Landing"). Git refuses its push when another job was faster; it then catches up and tries again, conflicts included,
    without a round of yours. The brief says one of two:
    - nothing: it lands when it is done. The usual case.

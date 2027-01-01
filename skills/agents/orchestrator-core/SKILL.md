@@ -50,14 +50,9 @@ When a worker fails (wrong result, stuck, or "blocked"), after the FIRST failure
    or `~/.opencode`: workers get permission prompts. `.local-run/` must be in the repo's `.gitignore`; add it first. Log each
    step's outcome there as you go (hash, worker, decisions): it survives your own context compaction.
 3. **Write a shared `worker-env.md` there before the first brief**: PATH prefix, target/build dirs, how to run the gate and any
-   special runs (displays, env vars), commit message rules, the evidence rule, and the **background budget**:
-   - only the slow test suite and the push run in the background; everything else (fmt, clippy, lint, check/build) runs in the
-     foreground with the maximum timeout;
-   - when a background run ends, read its log to the end before doing anything else; never start a second copy because the first
-     failed or looked odd;
-   - never hand back while a build or test run is still going.
+   special runs (displays, env vars), commit message rules. How a worker behaves is in `worker-core`; don't copy it.
    The repo already has standing worker rules (Delta: `delta-repo-notes`) → this file holds only what is special to the epic.
-   Every brief starts with "read worker-env.md first".
+   Every brief starts with "load `worker-core`, then read worker-env.md". A worker whose tool doesn't show that skill gets the path of its `SKILL.md`.
 
 ## 1b. Jobs and when to test
 
@@ -80,7 +75,7 @@ don't edit the same files: split by file, not by kind of change.
 
 ## 2. Write the brief
 
-A cheap model needs everything spelled out. First get a **map of the code** (paths, line numbers, current shape) from the approved
+A cheap model needs the whole job spelled out; how it works, tests, logs, stops and reports is in `worker-core`, so name that skill and don't repeat it. First get a **map of the code** (paths, line numbers, current shape) from the approved
 plan or a read-only worker's report, and open only the lines that decide the design. Include:
 
 - **Goal**: one sentence, and what "done" looks like.
@@ -96,22 +91,10 @@ plan or a read-only worker's report, and open only the lines that decide the des
   sentence → write it as a question, with the source and without your conclusion. Say whether the fix mirrors the rule or is a
   stopgap; a stopgap is told to the user before launch and recorded as a named rule difference. Never pass on a worker's guess about
   engine order or timing without the rule that says when. If the source contradicts the brief, the worker stops and reports.
-- **Evidence rule**: every claim about existing code cites a `file:line` the worker actually read.
-- **Debugging**: reproduce and read the real logs first; rank hypotheses before editing. Every brief that may meet a red test tells
-  the worker to load `definition-logging`.
+- **Debugging**: reproduce and read the real logs first; rank hypotheses before editing.
 - **Skills** to load by name, and the repo rules that bite.
-- **Visual work**: the worker must LOOK at every preview it produces (read the PNG; extract mp4 frames) and describe it.
-- **You are the worker** (always, also in `worker-env.md`): "You are the worker. Do the job yourself in this turn. Never start
-  subagents or delegate (no task/agent tools): when your turn ends nobody reads their results. Do not end your turn until the job is
-  done or a stop rule applies."
-- **Stop rule**: when to stop and ask instead of guessing (config/rule changes, behaviour or API changes, anything irreversible, a
-  conflict with a rule the user stated).
-- **Failing-test stop** (always, also in `worker-env.md`): if a test still fails after a fix the worker expected to work, it stops:
-  no more edits, no extra run. It hands back what it expected, what happened, what it changed, and ranked hypotheses. Never repeat a
-  slow or outward-facing run (e2e, anything that sends to a service) without a change that could alter its result.
-- **When to test** (always): "all tests of the packages you changed, once, at the end"; "no tests" when only documents or wording change (§1b).
-- **Report**: the worker writes the full report to a file in the shared work dir and hands back only a short summary, the file path
-  and open questions last.
+- **Stop rules of this job**, when it has more than those of `worker-core` (e.g. a rule the user stated).
+- **Report**: the absolute path of its file in the shared work dir.
 
 **Plan first** when the design is open or the change reaches beyond one place: settle it with the user, from the lines you read or a read-only scan; then an editing worker applies the
 approved plan.
