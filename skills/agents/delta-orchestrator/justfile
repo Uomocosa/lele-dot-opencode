@@ -63,7 +63,7 @@ worker $JOB $PROMPT="":
       fi
       echo "build folder: $build"
       just -f "{{justfile()}}" _start "$JOB" "$HOME/.cache/pi-start" "$build" "/delta-join $(cat "$D/child-$JOB.id")" \
-        "$UNIT/$JOB: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker and definition-work-terms in full. Then: ${PROMPT:-read and do $D/brief-$JOB.md}" 8>&-
+        "$UNIT/$JOB: if pwd is ~/.cache/pi-start, reply JOIN FAILED and stop. First read the skills delta-worker, worker-core and definition-work-terms in full. Then: ${PROMPT:-read and do $D/brief-$JOB.md}" 8>&-
       exec 8>&-
     fi
     just -f "{{justfile()}}" _wait "$JOB"
