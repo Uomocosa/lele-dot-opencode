@@ -6,6 +6,9 @@
 
 - muse-ember-1.1 paid (opencode-go, 2026-12-17): replaced hy4-flash as EFFICIENT_MODEL (user). Trial on one real job: read-only plan 36s/$0.012 vs deepseek-v4.1-flash#low 217s/$0.029 on the same prompt (ember plan better: resolved a lint question with evidence). Edits J5 retry (repaired a 143-error tree left by iceman-free) 470s/$0.071, J6 398s/$0.056, J7 259s/$0.025, J8 253s/$0.031; all verified first try, no fix rounds. hy4-flash stays usable as a manual fallback.
 
+- muse-ember-1.1-free (2027-01-01, first jobs through Delta): plan for moving a rule between crates: 33 min, 24 steps of about 35 s, followed the data through old and new code, cited lines,
+  listed what it hadn't checked, found a trap in the registration; one wrong claim. The edit job from that plan was still running when this was written.
+
 - muse-ember-1.1-free (2026-12-13): new; both ids answer. Standard plan eval (2026-12-05 prompt): 28s, best answer so far (compiles, #[from] source, matches! asserts, loaded lele skills first, stayed in cwd); iceman-free took 179s same day. Only a short plan job measured: record step times on its first edit jobs. Details: `[R] Rust/.local-run/orchestrator/2026-12-13-ember-eval/`.
 
 - Throttling (2026-12-12): subq-savant-1.4-free answered but slowed to ~8 min/step in the afternoon (one edit job: 2 h, only a red test written). No error message: only the step times showed it. That is a rate limit; switch models.

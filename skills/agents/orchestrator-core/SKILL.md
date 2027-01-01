@@ -16,8 +16,8 @@ on mapping, briefing and verifying, never on bulk edits. One exception: "A worke
 
 ## 0. Model tiers
 
-Skills name a tier (FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL), never a model id. The user's wish: FREE as much as possible,
-EFFICIENT often.
+Skills name a tier (FREE_MODEL / EFFICIENT_MODEL / BACKUP_MODEL), never a model id. The user's wish: FREE first for most jobs,
+EFFICIENT for hard ones or when every FREE model is used up.
 
 - Decide before every launch. Write the tier and a one-line reason in the plan file.
 - A user's wish about models ("use only efficient models") counts for every launch. A tier it forbids is also forbidden to

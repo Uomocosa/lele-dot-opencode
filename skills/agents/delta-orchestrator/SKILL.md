@@ -1,12 +1,12 @@
 ---
 name: delta-orchestrator
-description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs Pi workers that each edit in an isolated Delta child thread (free opencode models do the read-only scans), who test and land their own commits there with git, and pushes each milestone with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `worker-core` and `delta-worker`.
+description: Use when orchestrating work in a repo set up for Delta (delta.dev, Zed). A Claude Code orchestrator works on the repo's shared folder, briefs workers (free opencode models first, paid ones in Pi for hard jobs) that each edit in an isolated Delta child thread, who test and land their own commits there with git, and pushes each milestone with the repo's land skill. Covers the shared folder, job sizing, launching and watching workers, briefs, verification and pushing. Delta itself is the `delta` skill; workers follow `worker-core` and `delta-worker`.
 ---
 
 # Delta orchestrator
 
-Load `orchestrator-core` and `delta` and follow them, with the Delta specifics below. Models: read-only scans in opencode
-(FREE_MODEL first); edits, conflicts and landing in Pi (EFFICIENT_MODEL).
+Load `orchestrator-core` and `delta` and follow them, with the Delta specifics below. Models: FREE_MODEL in opencode
+for scans, plans, most edits and pushes; EFFICIENT_MODEL in Pi for hard jobs, or when no free model is left (`model-roster`).
 
 **Repo specifics live in the repo, not here.** Before the first brief, read the repo's
 `.agents/skills/land/SKILL.md` and `.agents/skills/delta-repo-notes/SKILL.md`: integration branch, gate
@@ -140,13 +140,18 @@ just -f $J land <n> <commit> "<milestone>"  # push worker, in the push clone
 ```
 
 Files in `$D`: `parent.id` (this conversation's thread), `brief-<job>.md`, `msg-<job>.txt` (the worker's commit message), `report-<job>.md`, and `merge.env` with the settings
-(copy them from the repo's `delta-repo-notes`): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`), `MEMORY`, `SEED` (the push clone's warm build folder), `PUSH` (the push clone) and `BUILD_DIR` (start of the pool's folder names, the same for all epics).
+(copy them from the repo's `delta-repo-notes`): `UNIT` (unit name prefix, short for the epic), `MODEL` (from `model-roster`, written `MODEL=${MODEL:-<model>}` so that `MODEL=<other> just -f $J worker <job>` changes it for one job), `MEMORY`, `SEED` (the push clone's warm build folder), `PUSH` (the push clone) and `BUILD_DIR` (start of the pool's folder names, the same for all epics).
 
 - Run `worker` and `land` with the Bash tool's `run_in_background` and the maximum timeout, one command per worker. You are told when
   it exits, also when you are idle.
 - If the wait times out first, the worker keeps running: `worker <job>` again, without a prompt, only waits. First look whether it still makes progress (`orchestrator-core` "A worker that takes too long").
+- **The model decides the program**: `opencode/…` runs in opencode, everything else in Pi or Claude Code. Differences of an opencode worker:
+  - A limit in mid-job: log it, then `MODEL=<next free model> just -f $J worker <job> "go on"`: same files, same conversation. No free model left → the paid one, with a prompt that
+    says what is done and what isn't: same files, but Pi doesn't know the conversation.
+  - Its conversation isn't in Delta: `thread ask` and Agent Blame know nothing of its edits. Ask it with another round of the worker.
+  - Its shell stops a command after two minutes unless it asks for more: the brief says foreground and the longest timeout for every build, test and push.
 - **Check every exit**: `<job>.out` (its last message), `<job>.err`, and the report file. Exit 0 is not success: when
-  the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one.
+  the join fails Pi still runs the prompt, in the start folder. That is why it starts in an empty one. In opencode a failed join starts nothing.
 - **Continue or start new?** Changes to the same code: one job, if you know them in advance. If one comes up later, continue the worker that did that
   code well: `worker <job> "<prompt>"`; it brings its own copy up to date. Start a new worker for other code, after a
   misunderstanding.

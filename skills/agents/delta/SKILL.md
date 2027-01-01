@@ -36,6 +36,7 @@ delta thread send "$P" "<message>"              # message another thread's agent
 delta thread ask "<question>"                   # answer from past threads
 delta thread ask --thread "$T" "<question>"     # answer from ONE thread (10-30 s); says so when it isn't in there
 pi -p --approve --model <id> "/delta-join $C" "<prompt>" </dev/null   # worker without a terminal; run again = next round
+opencode run --session <id> -m <model> --auto "/delta-join $C <build folder> <prompt>" </dev/null   # the same in opencode: plugin `delta-join`, session made with `opencode api session.create`
 ```
 
 **Set up a repo** (shared folder, `.agents/linked`, `.agents/prepare`, hooks): `references/setup.md`, once per repo.
@@ -56,7 +57,8 @@ markers (resolve every one). An EMPTY `worktrees` means the setup is wrong (not 
 - A failed `/delta-join` in `pi -p` still exits 0 and runs the prompt in the folder Pi was started in. Start it in an
   empty folder and have the worker check `pwd` first.
 - Delta deletes a joined checkout when Pi exits (its files are kept in the thread): write reports to an absolute path
-  outside it, and rejoin the thread instead of resuming the Pi session.
+  outside it, and rejoin the thread instead of resuming the Pi session. In opencode: join again in the same session.
+- After a joined checkout is gone, `opencode reload` fails until opencode's service restarts (2.0.22).
 - **Undoing a child's merged files in the parent (stash, checkout) can undo them in the child too** (2026-12-23). Save a patch first.
 - **A merge can lose an edit without a conflict** (`text_conflicts` empty, 2026-12-23) when both sides changed the file: land commits with
   git instead.

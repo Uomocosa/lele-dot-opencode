@@ -1,6 +1,6 @@
 ---
 name: delta-worker
-description: Use when you are a worker in a Delta child thread (an orchestrator briefed you via a brief file, usually in Pi after /delta-join). Adds to `worker-core` what an isolated child checkout needs - stay inside it, commit and land the job in the shared folder with git, solve conflicts, look up earlier findings - and what never to do (push to the server, touch other checkouts).
+description: Use when you are a worker in a Delta child thread (an orchestrator briefed you via a brief file, in Pi or opencode after /delta-join). Adds to `worker-core` what an isolated child checkout needs - stay inside it, commit and land the job in the shared folder with git, solve conflicts, look up earlier findings - and what never to do (push to the server, touch other checkouts).
 ---
 
 # Delta worker

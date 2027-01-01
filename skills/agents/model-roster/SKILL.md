@@ -6,7 +6,7 @@ description: The ONLY place model ids live — one row per model with its tier (
 # Model roster
 
 Every orchestrator skill names a **tier**, never a model id. To change a model
-everywhere, edit this table. The user's wish: **FREE as much as possible, EFFICIENT often.**
+everywhere, edit this table. The user's wish (2027-01-01): **FREE first for most jobs; EFFICIENT for hard ones, or when every FREE model is used up.**
 The orchestrator itself does the judging; there is no "smart" worker tier (user, 2026-12-19).
 
 ## Models
@@ -15,14 +15,14 @@ The orchestrator itself does the judging; there is no "smart" worker tier (user,
 
 | Worker runs in | Tiers, in order |
 |---|---|
-| opencode | FREE_MODEL → EFFICIENT_MODEL → BACKUP_MODEL |
-| Pi (Delta workers) | edits, conflicts and landing: EFFICIENT_MODEL → BACKUP_MODEL; small, fully specified edits: FREE_MODEL first. Scans and plans only read: run them in opencode, where the whole FREE list works |
+| opencode (scans, plans; also Delta workers, `delta-orchestrator`) | FREE_MODEL → EFFICIENT_MODEL → BACKUP_MODEL. A Delta worker without a free model left goes on in Pi |
+| Pi (Delta workers) | EFFICIENT_MODEL → BACKUP_MODEL, for hard jobs, and for everything while no FREE model is left. Hard = code many others build on, hard conflicts, a job a free model already got wrong; the orchestrator decides and writes the reason in its plan |
 | Claude Code (claude-orchestrator) | the `haiku` row only |
 
 | Model | Tier | Use for | How much | On rate limit / quota reached |
 |---|---|---|---|---|
-| FREE list (below), first one that answers | FREE_MODEL | research, read-only fan-out (also bulk reading that would flood the orchestrator: split it over several FREE workers), plans, fully specified edits | first choice, as much as possible | next model in the FREE list; only when EVERY FREE list model is limited/unavailable → EFFICIENT_MODEL and keep going (no stop); also on deprecated / unavailable / no reply — see below |
-| `opencode-go/muse-ember-1.1` | EFFICIENT_MODEL | multi-file mechanical jobs, applying an approved plan, verify workers; everything FREE does while FREE is limited | often | unavailable, no reply or throttled → BACKUP_MODEL. Limit or quota reached → **STOP**: tell the user the reset time |
+| FREE list (below), first one that answers | FREE_MODEL | research, read-only fan-out (also bulk reading that would flood the orchestrator: split it over several FREE workers), plans, most edits (also several files or an approved plan), landing, pushes | first choice, as much as possible | next model in the FREE list; only when EVERY FREE list model is limited/unavailable → EFFICIENT_MODEL and keep going (no stop); also on deprecated / unavailable / no reply — see below |
+| `opencode-go/muse-ember-1.1` | EFFICIENT_MODEL | hard jobs (above), verify workers; everything FREE does while every FREE model is limited | only for those | unavailable, no reply or throttled → BACKUP_MODEL. Limit or quota reached → **STOP**: tell the user the reset time |
 | `opencode-go/hy4-flash` | BACKUP_MODEL | any EFFICIENT job while EFFICIENT doesn't answer; a second opinion, read-only: the same problem is back after a fix, a FREE fan-out that contradicts itself | only for those | **STOP**: tell the user the reset time |
 | Claude Code `model: "haiku"`, `effort: "low"` (as a Delta worker: `claude-haiku-5-5`) | EFFICIENT_MODEL | claude-orchestrator runs only (FREE_MODEL → this) | as above | **STOP** |
 
