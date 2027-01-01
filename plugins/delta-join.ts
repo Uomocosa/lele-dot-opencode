@@ -8,6 +8,7 @@ const JOIN = /^"?\/delta-join\s+(\S+)\s+(\S+)\s+([\s\S]+?)"?$/
 // Checkout folder -> the build folder its shell commands must use. On globalThis: opencode loads this file once per folder,
 // and the copy that joins is not the one that sees the checkout's shell commands.
 const buildDirs: Map<string, string> = ((globalThis as any).deltaJoinBuildDirs ??= new Map())
+const joined: Set<string> = ((globalThis as any).deltaJoinSessions ??= new Set())
 
 // Keeps the thread's files on disk for as long as the process runs.
 async function mountThread(thread: string, owner: string) {
@@ -54,9 +55,11 @@ export default {
       const mount = await mountThread(thread, sessionID)
       const ended = taskEnd(ctx, sessionID, messageID)
       buildDirs.set(mount.directory, buildDir)
+      joined.add(sessionID)
       try {
         await ctx.session.move({ sessionID, directory: mount.directory })
       } catch (error) {
+        joined.delete(sessionID)
         mount.release()
         throw error
       }
@@ -68,8 +71,14 @@ export default {
       void ended.then(() => {
         finished = true
         buildDirs.delete(mount.directory)
+        joined.delete(sessionID)
         setTimeout(mount.release, 10_000) // Delta syncs the last edits first, as in run-claude.sh
       })
+    })
+
+    // A command in the background outlives the turn and a stop, and then its folder disappears under it.
+    await ctx.tool.hook("execute.before", (event: any) => {
+      if (joined.has(event.sessionID) && event.input?.background) event.input = { ...event.input, background: false }
     })
 
     await ctx.shell.hook("create.before", (event: any) => {
