@@ -38,8 +38,9 @@ Pairs with `definition-tdd` (its step "log first" is §5 here).
 ## 3. Groups
 
 - A group is named after **what someone investigates**, not after a file: whoever has the problem must be able to guess the name.
-- The project's `AGENTS.md` lists its groups and how to switch them on. Use one of those; a new one only for a question that none of them answers,
-  and add it to the list (can't edit that file → put it in your report).
+- Groups are **defined in the code, in one place** (named constants or an enum): that list is the only one, and a typo doesn't compile. Don't copy it
+  into documents. Names that come from outside, such as rule or ticket numbers, need no constant.
+- Use an existing group; add one only for a question that none of them answers.
 - Too much output with one group on → lower the level of what repeats, or split the group by question.
 - Work that runs side by side gets a context id, so that one game, player or request can be followed through a mixed log.
 
@@ -69,7 +70,7 @@ on surprise (red test, crash, wrong value, unexplained wait):
 
 | Stack | Group | Context | Switch on |
 |-------|-------|---------|-----------|
-| Rust (tracing, `bevy::log`) | `target: "<group>"` on the line; without it, the module path is the group | a span | `RUST_LOG=<group>=trace,<other>=debug`; tests also need `--no-capture` |
+| Rust (tracing, `bevy::log`) | `target: <GROUP>` on the line, a `const` `&str`; without it, the module path is the group | a span | `RUST_LOG=<group>=trace,<other>=debug`; tests also need `--no-capture` |
 | Python (loguru) | `logger.bind(group=…)`, filtered where the sink is added | `logger.contextualize(…)` | `LOGURU_LEVEL=TRACE`, `pytest -s` |
 | Other | the project's leveled logger | | its `AGENTS.md` |
 
