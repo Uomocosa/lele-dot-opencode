@@ -20,9 +20,12 @@ You plan this yourself, with the user, in this conversation. Nothing is edited o
 
    - **The first job is the shared ground**: new words, types, empty modules and list lines that the others need. It lands before they start.
    - **The same file isn't always a wait**: split its edits by job, or give both to one job.
-   - Under the table, the longest chain: it decides how long the milestone takes, so first try to shorten it: split a job much longer
-     than the others, and give related tasks in the same files to one worker.
+   - **Waits cross milestones**: a job waits for jobs, never for a whole milestone.
+   - Under the tables, draw the whole plan as one text graph, with the longest chain and the total of all jobs in minutes. The longest chain decides how
+     long the plan takes, so shorten it first: split a job much longer than the others, and move what several jobs share into the first job.
+   - **A straight line is not a graph yet.** Look for jobs that can run side by side. If a part must stay a line, say which file or code forces it.
 5. **Questions, once.** List every name, card text or wording, and reading of a rule that needs the user, each with a recommendation, and ask them all with the plan.
    Later ones: `orchestrator-core` §4.
 
-Show the user the plan with one short code example per new idea, and wait for their yes. Building it is `delta-orchestrator`.
+Show the user the graph, its longest chain against the total, what runs side by side, and one short code example per new idea. Wait for their yes.
+After a change to the jobs, show the graph again. Building it is `delta-orchestrator`.
