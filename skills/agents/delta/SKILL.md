@@ -39,7 +39,8 @@ pi -p --approve --model <id> "/delta-join $C" "<prompt>" </dev/null   # worker w
 opencode run --session <id> -m <model> --auto "/delta-join $C <build folder> <prompt>" </dev/null   # the same in opencode: plugin `delta-join`, session made with `opencode api session.create`
 ```
 
-**Set up a repo** (shared folder, `.agents/linked`, `.agents/prepare`, hooks): `references/setup.md`, once per repo.
+**Is this folder set up?** `delta --json worktree list` shows it as `mounted`, and the repo has `.agents/skills/land` and `.agents/skills/delta-repo-notes`.
+Something missing → tell the user what, and propose `references/setup.md` (once per repo). Set up only after their yes, and never while a worker edits in that folder.
 
 **Landing with git** (tested 2026-12-28): the push updates the parent's clean checkout in place, and git refuses it when another child was faster (fetch,
 rebase, push again) or when the parent has unsaved edits. The `flock` is needed: two pushes at the same instant leave half-applied files staged in the

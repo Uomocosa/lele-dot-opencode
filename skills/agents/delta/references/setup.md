@@ -20,3 +20,11 @@ Every conversation recorded in it is a thread on the same files. Each thread's c
   landing. The shared folder and the push clone get all of them (the repo's hook setup, `just setup`).
 - Pi custom models need real `contextWindow`/output limits in `~/.pi/agent/models.json` (verify with
   `pi --list-models <id>`); a missing one made Pi compact at 128k and crash.
+
+## Finish the setup
+
+- **Service**: one user service per shared folder runs the mount command above and restarts always. Copy an existing `delta-shared-*.service`
+  (`~/.config/systemd/user/`), and change the reference and the folder.
+- **Repo skills**: `land` and `delta-repo-notes`. Use those of a repo that is already set up as the example, and write this repo's own branch, commands and folders.
+- **Push clone**: a second clone that only pushes, with all hooks.
+- **Check**: one small job from start to landing, then `delta blame` on a line it changed names its conversation.

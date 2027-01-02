@@ -34,7 +34,7 @@ The user starts it from the phone or desktop in the shared folder (one Remote Co
 2. `git status --porcelain` is empty, the branch is `<int>`, and the hooks exist:
    `ls "$(git rev-parse --git-path hooks)/pre-commit"`; missing → the repo's hook setup. Not clean → find out whose work it is
    (`delta blame`) before anything else; never discard it.
-3. The folder is mounted: `delta --json worktree list` shows it as `mounted`.
+3. The folder is set up: `delta` "Is this folder set up?".
 
 ## 3. How the orchestrator works: the head, not the hands
 

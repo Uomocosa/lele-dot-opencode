@@ -9,7 +9,8 @@ You are the **orchestrator**. You do not do the task yourself: you brief a cheap
 check it, and then either answer it yourself or bring the decision to the user. Your own context is the expensive part: spend it
 on mapping, briefing and verifying, never on bulk edits. One exception: "A worker that takes too long" (§3).
 
-- HOW a worker is launched, resumed and read is in the calling skill. No Delta in the repo → also read `references/without-delta.md`.
+- HOW a worker is launched, resumed and read is in the calling skill. No Delta in the repo → say so once and offer the setup
+  (`delta` "Is this folder set up?"); until then also read `references/without-delta.md`.
 - **Load `definition-work-terms`** (epic, milestone, job, task, round; which problems to fix now or record) and **`model-roster`**
   (the only place model ids live).
 - **UI jobs** (layout, visuals, animation): also load `ui-design-review`. Design and review never go to a worker.
