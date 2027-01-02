@@ -24,6 +24,8 @@ You plan this yourself, with the user, in this conversation. Nothing is edited o
    - Under the tables, draw the whole plan as one text graph, with the longest chain and the total of all jobs in minutes. The longest chain decides how
      long the plan takes, so shorten it first: split a job much longer than the others, and move what several jobs share into the first job.
    - **A straight line is not a graph yet.** Look for jobs that can run side by side. If a part must stay a line, say which file or code forces it.
+   - **Where the work happens**: name the folder and branch of every job. One that isn't set up for Delta → propose setting it up (`delta`'s `references/setup.md`)
+     as part of the plan, or say why not.
 5. **Questions, once.** List every name, card text or wording, and reading of a rule that needs the user, each with a recommendation, and ask them all with the plan.
    Later ones: `orchestrator-core` §4.
 
